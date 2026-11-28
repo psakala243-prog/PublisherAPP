@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reset Password</title>
+<style>body{font-family:Arial;padding:20px}input{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:9px}button{padding:14px;width:100%;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;font-size:16px}</style>
+</head><body>
+<h2>Reset Secretary Password</h2>
+<label>Congregation Code</label><input id="code" placeholder="e.g. CHIPUNKA-8421" style="text-transform:uppercase">
+<label>New Secretary Password</label><input id="pass" placeholder="e.g. 1234">
+<button onclick="doReset()">Reset Password Now</button>
+<p id="msg"></p>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+import {getFirestore, doc, getDoc, setDoc} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1"};
+const app=initializeApp(firebaseConfig); const db=getFirestore(app);
+window.doReset=async function(){
+  let code=document.getElementById('code').value.trim().toUpperCase();
+  let np=document.getElementById('pass').value.trim();
+  if(!code||!np){document.getElementById('msg').innerText='Fill Code + New Password';return}
+  document.getElementById('msg').innerText='Resetting...';
+  let ref=doc(db,"congregations",code);
+  let s=await getDoc(ref);
+  if(!s.exists()){document.getElementById('msg').innerText='Code not found';return}
+  let d=s.data(); let users=d.users||[];
+  let sec=users.find(u=>u.role==='secretary');
+  if(!sec){document.getElementById('msg').innerText='No Secretary found';return}
+  sec.pass=np;
+  await setDoc(ref,{...d,users:users});
+  document.getElementById('msg').innerText='✅ Done! Now login with ID: SECRETARY / Password: '+np;
+};
+</script></body></html>
