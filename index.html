@@ -1,0 +1,143 @@
+Ohio see<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PublisherAPP</title>
+<style>
+body{font-family:Arial;background:#f3f4f6;margin:0;padding:10px}
+.card{background:#fff;border-radius:14px;padding:14px;margin:10px 0}
+input{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:10px;font-size:15px;box-sizing:border-box}
+button{border:0;border-radius:10px;padding:12px;font-weight:700;font-size:14px;cursor:pointer;width:100%}
+.btn-blue{background:#2563eb;color:#fff}.btn-green{background:#16a34a;color:#fff}.btn-gray{background:#e5e7eb}
+.small{font-size:12px;color:#666}.hidden{display:none!important}
+</style></head><body>
+<div id="congScreen" class="card" style="max-width:480px;margin:20px auto;text-align:center">
+<h1>📖 PublisherAPP</h1><p class="small">Congregation Records</p>
+<div style="background:#eff6ff;padding:14px;border-radius:12px;text-align:left">
+<b>🔑 I Have a Code</b><br>
+<label>Congregation Code</label>
+<input id="congCodeInput" placeholder="e.g. CHIPUNKA-001">
+<button class="btn-blue" onclick="enterCong()">Enter Congregation →</button>
+<p id="congMsg" class="small"></p></div>
+<div style="background:#f0fdf4;padding:14px;border-radius:12px;text-align:left;margin-top:10px">
+<b>✨ Register - Secretary Only</b><br>
+<span class="small">Use YOUR real Code. App does NOT create one.</span><br>
+<label>Congregation Name *</label><input id="newCongName" placeholder="e.g. Chipunka">
+<label>Congregation Code *</label><input id="newCongCode" placeholder="e.g. CHIPUNKA-001">
+<label>Your Name *</label><input id="newCongSecName" placeholder="e.g. Patrick Sakala">
+<label>Password *</label><input id="newCongPass" type="password" placeholder="e.g. 1234">
+<button class="btn-green" onclick="registerCong()">Register Congregation</button>
+<p id="newCongMsg" class="small"></p></div></div>
+<div id="loginScreen" class="card hidden" style="max-width:480px;margin:20px auto;text-align:center">
+<h2>📖 PublisherAPP</h2><p id="loginCongLabel" class="small"></p>
+<label>Your ID</label><input id="loginId" placeholder="SECRETARY">
+<label>Password</label><input id="loginPass" type="password" placeholder="Password">
+<button class="btn-green" onclick="doLogin()">Login</button>
+<p id="loginMsg" class="small"></p>
+<button class="btn-gray" onclick="localStorage.clear();location.reload()">← Change Congregation</button></div>
+<p class="small" style="text-align:center><script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+import {getFirestore, doc, getDoc, setDoc} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1"};
+const app=initializeApp(firebaseConfig); const db=getFirestore(app);
+let CONG_CODE=localStorage.getItem('pub_cong_code')||'';
+let CONG_NAME=localStorage.getItem('pub_cong_name')||'';
+let mainDoc=null; let publishers=[]; let users=[]; let currentUser=null; let currentRole='';
+const MONTHS=["September","October","November","December","January","February","March","April","May","June","July","August"];
+function setCong(code,name){
+  CONG_CODE=code.toUpperCase().trim(); CONG_NAME=name||CONG_CODE;
+  localStorage.setItem('pub_cong_code',CONG_CODE);
+  localStorage.setItem('pub_cong_name',CONG_NAME);
+  mainDoc=doc(db,"congregations",CONG_CODE);
+  document.getElementById('loginCongLabel').innerText='Congregation: '+CONG_NAME;
+}
+window.enterCong=async function(){
+  let code=document.getElementById('congCodeInput').value.trim().toUpperCase();
+  let m=document.getElementById('congMsg');
+  if(!code){m.innerText='Type your Code first';return;}
+  m.innerText='Checking...';
+  let s=await getDoc(doc(db,"congregations",code));
+  if(!s.exists()){m.innerText='Code not found. Use REGISTER below with your real Code.';return;}
+  setCong(code,s.data().congName||code);
+  document.getElementById('congScreen').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+};
+window.registerCong=async function(){
+  let name=document.getElementById('newCongName').value.trim();
+  let code=document.getElementById('newCongCode').value.trim().toUpperCase();
+  let secName=document.getElementById('newCongSecName').value.trim();
+  let pass=document.getElementById('newCongPass').value.trim();
+  let m=document.getElementById('newCongMsg');
+  if(!name||!code||!secName||!pass){m.innerText='Fill ALL 4 fields';return;}
+  m.innerText='Registering... wait...';
+  let check=await getDoc(doc(db,"congregations",code));
+  if(check.exists()){m.innerText='This Code '+code+' is ALREADY registered. Use TOP box.';document.getElementById('congCodeInput').value=code;return;}
+  setCong(code,name);
+  await setDoc(mainDoc,{publishers:[],users:[{id:"SECRETARY",name:secName,pass:pass,role:"secretary"}],congName:name,congCode:code,created:Date.now()});
+  m.innerHTML='✅ Registered! Code: <b>'+code+'</b><br>Login: SECRETARY / '+pass+'<br>Now copy Code to TOP box.';
+  document.getElementById('congCodeInput').value=code;
+  alert('Registered! Code: '+code);
+};
+window.doLogin=async function(){
+  let id=document.getElementById('loginId').value.trim().toUpperCase();
+  let pass=document.getElementById('loginPass').value.trim();
+  let m=document.getElementById('loginMsg'); m.innerText='Logging in...';
+  let s=await getDoc(mainDoc); let d=s.data();
+  users=d.users||[]; publishers=d.publishers||[];
+  let u=users.find(x=>x.id===id&&x.pass===pass);
+  if(!u){m.innerText='Wrong ID or Password';return;}
+  currentUser=u; currentRole=u.role;
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  document.getElementById('greetingBox').innerText='Welcome, '+u.name+' - '+CONG_NAME;
+  showTab('home'); renderS21();
+};
+window.showTab=function(t){
+  ['home','add','settings'].forEach(x=>{
+    let el=document.getElementById('tab-'+x);
+    if(el) el.classList.toggle('hidden',x!==t);
+  });
+};
+window.logout=function(){location.reload();}
+if(CONG_CODE){ setCong(CONG_CODE,CONG_NAME); document.getElementById('congScreen').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); document.getElementById('congCodeInput').value=CONG_CODE; }
+</script><div id="appScreen" class="hidden" style="max-width:480px;margin:0 auto">
+<div class="card" style="background:#111;color:#fff"><b id="greetingBox">Welcome</b></div>
+<div id="tab-home" class="card">
+<h3>🏠 Home</h3>
+<div class="card" style="background:#f0fdf4"><b>⏱️ Ministry Timer</b><br>
+<div id="timerDisplay" style="font-size:32px;font-weight:900;text-align:center">00:00:00</div>
+<div style="display:flex;gap:6px">
+<button class="btn-green" id="timerStartBtn" onclick="startTimer()" style="flex:1">▶ Start</button>
+<button class="btn-gray" onclick="pauseTimer()" style="flex:1">⏸ Pause</button>
+<button class="btn-red" onclick="stopTimer()" style="flex:1">⏹ Save</button></div>
+<p class="small" id="timerMsg">Tap Start when you begin ministry.</p></div>
+<button class="btn-blue" onclick="showTab('add')">➕ My Record</button><br><br>
+<button class="btn-green" onclick="showTab('settings')">⚙️ Settings</button><br><br>
+<button class="btn-gray" onclick="logout()">🚪 Logout</button>
+</div>
+<div id="tab-add" class="card hidden">
+<h3>Publisher Record</h3>
+<input id="fName" placeholder="Name *">
+<input id="fId" placeholder="ID * e.g. PSAKALA01">
+<label>Month: November</label>
+<label>Hours</label><input id="fHours" type="number" placeholder="0">
+<label>Bible Studies</label><input id="fStudies" type="number" placeholder="0">
+<label><input type="checkbox" id="fShared" checked style="width:auto"> Shared in Ministry</label><br><br>
+<button class="btn-green" onclick="saveRecord()">Save</button>
+</div>
+<div id="tab-settings" class="card hidden">
+<h3>Settings</h3>
+<p class="small" id="settingsInfo"></p>
+<label>Secretary Phone</label><input id="secPhone" placeholder="e.g. 0977000000">
+<button class="btn-green" onclick="saveSecPhone()">Save Phone</button>
+<p id="secMsg" class="small"></p>
+</div>
+</div><script>
+let timerSecs=0, timerInt=null, timerRunning=false;
+function fmt(s){let h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');}
+function startTimer(){if(timerRunning)return;timerRunning=true;document.getElementById('timerStartBtn').innerText='Running...';timerInt=setInterval(()=>{timerSecs++;document.getElementById('timerDisplay').innerText=fmt(timerSecs);},1000);}
+function pauseTimer(){clearInterval(timerInt);timerRunning=false;document.getElementById('timerStartBtn').innerText='▶ Resume';}
+function stopTimer(){clearInterval(timerInt);timerRunning=false;let hrs=Math.round((timerSecs/3600)*100)/100;if(timerSecs===0){alert('Start first');return;}if(confirm('Save '+hrs+' hours?')){document.getElementById('fHours').value=hrs;alert('Saved to Hours box. Now tap My Record > Save.');}timerSecs=0;document.getElementById('timerDisplay').innerText='00:00:00';document.getElementById('timerStartBtn').innerText='▶ Start';}
+function saveRecord(){let name=document.getElementById('fName').value.trim();let id=document.getElementById('fId').value.trim().toUpperCase();if(!name||!id){alert('Name + ID needed');return;}let rec={id:id,name:name,hours:Number(document.getElementById('fHours').value||0),studies:Number(document.getElementById('fStudies').value||0),shared:document.getElementById('fShared').checked};let old=publishers.findIndex(p=>p.id===id);if(old>=0)publishers[old]=rec;else publishers.push(rec);alert('Saved locally. Settings will sync it.');renderS21();}
+function renderS21(){let el=document.getElementById('settingsInfo');if(el)el.innerText='Congregation: '+CONG_NAME+' | Code: '+CONG_CODE+' | Publishers: '+publishers.length;}
+function saveSecPhone(){let p=document.getElementById('secPhone').value.trim();localStorage.setItem('pub_dial',p);document.getElementById('secMsg').innerText='Saved: '+p;alert('Saved: '+p);}
+</script>
+</body></html>
