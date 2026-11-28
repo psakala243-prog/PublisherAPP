@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backup - Chipunka</title>
+<style>body{font-family:Arial;padding:20px}button{padding:14px 18px;border:0;border-radius:10px;font-weight:700;font-size:16px;margin:6px 0;width:100%}.b{background:#2563eb;color:#fff}.g{background:#16a34a;color:#fff}</style>
+</head><body>
+<h2>📖 Chipunka - Download Backup</h2>
+<p>Tap Download. It will save a .json file to your phone. Keep that file safe - you will upload it in the new app.</p>
+<button class="b" onclick="doBackup()">⬇️ Download Chipunka Backup Now</button>
+<p id="msg"></p>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+import {getFirestore, doc, getDoc} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1"};
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+window.doBackup=async function(){
+  document.getElementById('msg').innerText='Downloading... wait...';
+  let s=await getDoc(doc(db,"app","main"));
+  if(!s.exists()){ document.getElementById('msg').innerText='No data found in app/main'; return; }
+  let d=s.data();
+  // Add local data from this phone
+  let local={};
+  ['chipunka_daily','chipunka_donate','chipunka_gallery','chipunka_groups','chipunka_clean_pdf_text','chipunka_daily_pdf_text'].forEach(k=>{
+    let v=localStorage.getItem(k); if(v) local[k]=v;
+  });
+  d.local=local;
+  d.backupDate=new Date().toISOString();
+  d.congName='Chipunka';
+  let blob=new Blob([JSON.stringify(d)],{type:'application/json'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='Chipunka_Backup_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+  document.getElementById('msg').innerText='✅ Downloaded! Check Downloads folder. Publishers: '+(d.publishers||[]).length+' | Users: '+(d.users||[]).length;
+};
+</script></body></html>
