@@ -244,16 +244,24 @@ window.doLogin = function(){
   try{ if(typeof showTab==='function') showTab('dashboard'); }catch(e){}
   alert('Welcome '+window.currentUser.name);
 }
-window.showTab = window.showTab || function(id){
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  document.querySelectorAll('.navBtn').forEach(b=>b.classList.remove('active'));
-  let el=document.getElementById('tab-'+id);
-  if(el) el.classList.add('active');
-}
 window.logout = function(){
   document.getElementById('appScreen').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
 }
+</script><style>
+/* PATCH 3 - FIX BOTTOM NAV + BUTTONS */
+.bottomNav{padding-bottom:12px!important;background:#fff!important}
+.bottomNav button, .bottomNav a{color:#111!important;font-size:13px!important;opacity:1!important}
+.bottomNav button span, .bottomNav a span{color:#111!important;display:block!important}
+body{padding-bottom:90px!important}
+.tab{display:none}.tab.active{display:block}
+</style>
+<script>
+// PATCH 3 - TIMER FIX
+let _tSec=0,_tInt=null;
+window.startTimer=function(){if(_tInt)return;_tInt=setInterval(()=>{_tSec++;let h=String(Math.floor(_tSec/3600)).padStart(2,'0');let m=String(Math.floor((_tSec%3600)/60)).padStart(2,'0');let s=String(_tSec%60).padStart(2,'0');let el=document.getElementById('timerDisplay')||document.querySelector('.timer');if(el)el.innerText=h+':'+m+':'+s;let all=document.querySelectorAll('*');},1000);alert('Timer started')};
+window.pauseTimer=function(){clearInterval(_tInt);_tInt=null;alert('Paused: '+_tSec+' seconds')};
+window.stopTimer=function(){clearInterval(_tInt);_tInt=null;alert('Saved: '+_tSec+' seconds. Total: '+(_tSec/60).toFixed(1)+' mins');_tSec=0};
 </script>
 </body>
 </html>
