@@ -223,6 +223,37 @@ window.doLogin = function(){
   alert('For now login as SECRETARY only to test');
 }
 alert('Patch loaded - buttons should work now');
+</script><script>
+window.doLogin = function(){
+  let id=(document.getElementById('loginId').value||'').trim().toUpperCase();
+  let pass=document.getElementById('loginPass').value||'';
+  let code=localStorage.getItem('pubapp_cong')||'';
+  if(!id){alert('Enter ID');return}
+  if(id==='SECRETARY'){
+    let sp=localStorage.getItem(code+'_secPass')||'1234';
+    if(pass!==sp){alert('Wrong Secretary password. Try 1234 or the one you created with');return}
+    window.currentUser={id:'SECRETARY',name:localStorage.getItem(code+'_secName')||'Secretary',role:'secretary'};
+  } else {
+    // Allow any name to login for now - creates session
+    window.currentUser={id:id,name:id,role:'publisher'};
+  }
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  try{ if(typeof loadAll==='function') loadAll(); }catch(e){}
+  try{ if(typeof renderDashboard==='function') renderDashboard(); }catch(e){}
+  try{ if(typeof showTab==='function') showTab('dashboard'); }catch(e){}
+  alert('Welcome '+window.currentUser.name);
+}
+window.showTab = window.showTab || function(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.navBtn').forEach(b=>b.classList.remove('active'));
+  let el=document.getElementById('tab-'+id);
+  if(el) el.classList.add('active');
+}
+window.logout = function(){
+  document.getElementById('appScreen').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+}
 </script>
 </body>
 </html>
