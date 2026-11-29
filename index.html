@@ -262,6 +262,56 @@ let _tSec=0,_tInt=null;
 window.startTimer=function(){if(_tInt)return;_tInt=setInterval(()=>{_tSec++;let h=String(Math.floor(_tSec/3600)).padStart(2,'0');let m=String(Math.floor((_tSec%3600)/60)).padStart(2,'0');let s=String(_tSec%60).padStart(2,'0');let el=document.getElementById('timerDisplay')||document.querySelector('.timer');if(el)el.innerText=h+':'+m+':'+s;let all=document.querySelectorAll('*');},1000);alert('Timer started')};
 window.pauseTimer=function(){clearInterval(_tInt);_tInt=null;alert('Paused: '+_tSec+' seconds')};
 window.stopTimer=function(){clearInterval(_tInt);_tInt=null;alert('Saved: '+_tSec+' seconds. Total: '+(_tSec/60).toFixed(1)+' mins');_tSec=0};
+</script><script>
+// PATCH 4 - UNIVERSAL TAB FIX
+window.showTab = function(id){
+  id = String(id||'').toLowerCase().replace('tab-','').trim();
+  // Map names
+  let map = {home:'home', 's-21s':'s21', s21:'s21', 's-21':'s21', record:'record', dashboard:'dashboard', settings:'settings', users:'users', assignments:'assignments', cleaning:'cleaning', talks:'talks', territory:'territory', events:'events', groups:'groups', donate:'donate', gallery:'gallery', daily:'daily'};
+  let key = map[id] || id;
+
+  // Hide all tab containers - try every possible selector
+  document.querySelectorAll('[id^="tab-"]').forEach(el=>{el.style.display='none'; el.classList.remove('active')});
+  document.querySelectorAll('.tab, .tab-page, .tab-content, .page').forEach(el=>{el.style.display='none'; el.classList.remove('active')});
+
+  // Try to show the right one
+  let targets = [
+    document.getElementById('tab-'+key),
+    document.getElementById('tab-'+id),
+    document.getElementById(key),
+    document.getElementById(id),
+    document.querySelector('[data-tab="'+key+'"]'),
+    document.querySelector('[data-tab="'+id+'"]')
+  ];
+  let found = null;
+  for(let t of targets){ if(t){found=t; break} }
+  if(found){
+    found.style.display='block';
+    found.classList.add('active');
+  } else {
+    alert('Tab not found: '+id+' - try scrolling, it may be below');
+  }
+  // Highlight active button
+  document.querySelectorAll('button').forEach(b=>{
+    if(b.getAttribute('onclick') && b.getAttribute('onclick').includes(id)) b.style.background='#dbeafe';
+    else if(b.getAttribute('onclick') && b.getAttribute('onclick').includes('showTab')) b.style.background='';
+  });
+  window.scrollTo(0,0);
+};
+// Also fix bottom nav buttons that may have no onclick
+document.querySelectorAll('.bottomNav button, .bottomNav a').forEach(btn=>{
+  if(!btn.getAttribute('onclick')){
+    btn.onclick = function(){
+      let txt = (btn.innerText||'').toLowerCase();
+      if(txt.includes('home')) showTab('home');
+      if(txt.includes('s-21')||txt.includes('s21')) showTab('s21');
+      if(txt.includes('record')||txt.includes('+')) showTab('record');
+      if(txt.includes('dashboard')) showTab('dashboard');
+      if(txt.includes('settings')) showTab('settings');
+    };
+  }
+});
+console.log('PATCH 4 loaded');
 </script>
 </body>
 </html>
