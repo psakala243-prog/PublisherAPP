@@ -263,55 +263,53 @@ window.startTimer=function(){if(_tInt)return;_tInt=setInterval(()=>{_tSec++;let 
 window.pauseTimer=function(){clearInterval(_tInt);_tInt=null;alert('Paused: '+_tSec+' seconds')};
 window.stopTimer=function(){clearInterval(_tInt);_tInt=null;alert('Saved: '+_tSec+' seconds. Total: '+(_tSec/60).toFixed(1)+' mins');_tSec=0};
 </script><script>
-// PATCH 4 - UNIVERSAL TAB FIX
+// PATCH 5 - FIND SECTIONS BY TEXT, NOT BY ID
 window.showTab = function(id){
-  id = String(id||'').toLowerCase().replace('tab-','').trim();
-  // Map names
-  let map = {home:'home', 's-21s':'s21', s21:'s21', 's-21':'s21', record:'record', dashboard:'dashboard', settings:'settings', users:'users', assignments:'assignments', cleaning:'cleaning', talks:'talks', territory:'territory', events:'events', groups:'groups', donate:'donate', gallery:'gallery', daily:'daily'};
-  let key = map[id] || id;
+  let want = String(id||'').toLowerCase();
+  if(want.includes('s-21')||want.includes('s21')) want='s-21';
+  if(want.includes('record')) want='record';
+  if(want.includes('dashboard')) want='dashboard';
+  if(want.includes('setting')) want='settings';
+  if(want.includes('home')) want='home';
 
-  // Hide all tab containers - try every possible selector
-  document.querySelectorAll('[id^="tab-"]').forEach(el=>{el.style.display='none'; el.classList.remove('active')});
-  document.querySelectorAll('.tab, .tab-page, .tab-content, .page').forEach(el=>{el.style.display='none'; el.classList.remove('active')});
-
-  // Try to show the right one
-  let targets = [
-    document.getElementById('tab-'+key),
-    document.getElementById('tab-'+id),
-    document.getElementById(key),
-    document.getElementById(id),
-    document.querySelector('[data-tab="'+key+'"]'),
-    document.querySelector('[data-tab="'+id+'"]')
-  ];
-  let found = null;
-  for(let t of targets){ if(t){found=t; break} }
-  if(found){
-    found.style.display='block';
-    found.classList.add('active');
-  } else {
-    alert('Tab not found: '+id+' - try scrolling, it may be below');
-  }
-  // Highlight active button
-  document.querySelectorAll('button').forEach(b=>{
-    if(b.getAttribute('onclick') && b.getAttribute('onclick').includes(id)) b.style.background='#dbeafe';
-    else if(b.getAttribute('onclick') && b.getAttribute('onclick').includes('showTab')) b.style.background='';
+  // First, un-hide EVERYTHING that Patch 4 hid
+  document.querySelectorAll('*').forEach(el=>{
+    if(el.style.display==='none' && el.id && el.id.startsWith('tab-')) el.style.display='block';
+    if(el.classList && el.classList.contains('tab')) el.style.display='block';
   });
-  window.scrollTo(0,0);
-};
-// Also fix bottom nav buttons that may have no onclick
-document.querySelectorAll('.bottomNav button, .bottomNav a').forEach(btn=>{
-  if(!btn.getAttribute('onclick')){
-    btn.onclick = function(){
-      let txt = (btn.innerText||'').toLowerCase();
-      if(txt.includes('home')) showTab('home');
-      if(txt.includes('s-21')||txt.includes('s21')) showTab('s21');
-      if(txt.includes('record')||txt.includes('+')) showTab('record');
-      if(txt.includes('dashboard')) showTab('dashboard');
-      if(txt.includes('settings')) showTab('settings');
-    };
+
+  // Find all big sections - they have a heading
+  let sections = Array.from(document.querySelectorAll('div')).filter(d=>{
+    let t = (d.innerText||'').trim().toLowerCase();
+    return t.startsWith('home') || t.startsWith('s-21') || t.startsWith('record') || t.startsWith('dashboard') || t.startsWith('settings');
+  });
+
+  // Hide all sections first, then show the wanted one
+  let found = false;
+  sections.forEach(s=>{
+    let txt = (s.innerText||'').trim().toLowerCase();
+    // Only hide top-level sections, not inner ones
+    if(s.parentElement && s.parentElement.tagName==='BODY' || s.id){
+      if(txt.startsWith(want)){
+        s.style.display='block'; found=true;
+      } else if(txt.startsWith('home')||txt.startsWith('s-21')||txt.startsWith('record')||txt.startsWith('dashboard')||txt.startsWith('settings')){
+        // Don't hide Home's inner cards, only the outer tab
+        if(s.id) s.style.display='none';
+      }
+    }
+  });
+
+  if(!found){
+    // Fallback: just scroll - content may all be on one long page
+    alert('Showing '+want+' - scroll down, all pages are on one scroll');
+    window.scrollTo(0,0);
+  } else {
+    window.scrollTo(0,0);
   }
-});
-console.log('PATCH 4 loaded');
-</script>
+  // Highlight
+  document.querySelectorAll('button').forEach(b=>{b.style.background=''});
+  event && event.target && (event.target.style.background='#bfdbfe');
+};
+                                                </script>
 </body>
 </html>
