@@ -177,6 +177,52 @@ window.delGal=function(i){let a=getK('gallery',[]); a.splice(i,1); setK('gallery
 window.renderDaily=function(){let arr=getK('daily',[]); let l=document.getElementById('dailyList'); if(l) l.innerHTML=arr.map((x,i)=>`<div class="card"><b>${x.title}</b><br>${x.text} ${isLeader()?`<br><button class="btn-red" onclick="delDaily(${i})">Delete</button>`:''}</div>`).join('')||'<p class="small">No daily text yet</p>'; let df=document.getElementById('dailyForm'); if(df) df.style.display=isLeader()?'block':'none'}
 window.addDaily=function(){if(!isLeader()){alert('Only Secretary + Appointed');return} let t=document.getElementById('dailyTitle').value.trim(); let tx=document.getElementById('dailyText').value.trim(); if(!t||!tx){alert('Title + Text required');return} let a=getK('daily',[]); a.unshift({title:t,text:tx}); setK('daily',a); document.getElementById('dailyTitle').value=''; document.getElementById('dailyText').value=''; renderDaily()}
 window.delDaily=function(i){let a=getK('daily',[]); a.splice(i,1); setK('daily',a); renderDaily()}window.onload=function(){fillWeekSelect(); let s=document.getElementById('s21Search'); if(s) s.oninput=renderS21; let code=localStorage.getItem('pubapp_cong'); if(code){CONG_CODE=code; CONG_NAME=localStorage.getItem('pubapp_cong_name')||code; document.getElementById('congScreen').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); document.getElementById('loginCongLabel').innerText=CONG_NAME+' - Code: '+CONG_CODE; loadAll()} else {document.getElementById('congScreen').classList.remove('hidden'); document.getElementById('loginScreen').classList.add('hidden')} let rp=document.getElementById('repMonth'); if(rp){rp.value=MONTHS[new Date().getMonth()]} let dm=document.getElementById('dialMonth'); if(dm){dm.value=MONTHS[new Date().getMonth()]}}
+</script><script>
+window.createCongregation = function(){
+  let name=document.getElementById('newCongName').value.trim();
+  let code=document.getElementById('newCongCode').value.trim().toUpperCase();
+  let sec=document.getElementById('newCongSecName').value.trim();
+  let pass=document.getElementById('newCongPass').value.trim();
+  if(!name||!code||!sec||!pass){alert('Fill ALL 4 fields');return}
+  if(localStorage.getItem(code+'_exists')){alert('This code already exists. Use Enter above.');return}
+  localStorage.setItem('pubapp_cong',code);
+  localStorage.setItem('pubapp_cong_name',name);
+  localStorage.setItem(code+'_exists','1');
+  localStorage.setItem(code+'_name',name);
+  localStorage.setItem(code+'_secName',sec);
+  localStorage.setItem(code+'_secPass',pass);
+  localStorage.setItem(code+'_users',JSON.stringify([{id:'SECRETARY',name:sec,pass:pass,role:'secretary'}]));
+  document.getElementById('newCongMsg').innerText='Registered! Now Login as SECRETARY / '+pass;
+  alert('Registered! Now login as SECRETARY');
+  document.getElementById('congScreen').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('loginCongLabel').innerText=name+' - Code: '+code;
+}
+window.enterCongregation = function(){
+  let c=(document.getElementById('congCodeInput').value||'').trim().toUpperCase();
+  if(!c){alert('Enter code');return}
+  if(!localStorage.getItem(c+'_exists')){alert('Code not found. Create it first below.');return}
+  localStorage.setItem('pubapp_cong',c);
+  localStorage.setItem('pubapp_cong_name',localStorage.getItem(c+'_name')||c);
+  document.getElementById('congScreen').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('loginCongLabel').innerText=(localStorage.getItem(c+'_name')||c)+' - Code: '+c;
+}
+window.doLogin = function(){
+  let id=(document.getElementById('loginId').value||'').trim().toUpperCase();
+  let pass=document.getElementById('loginPass').value;
+  let code=localStorage.getItem('pubapp_cong')||'';
+  if(id==='SECRETARY'){
+    let sp=localStorage.getItem(code+'_secPass')||'1234';
+    if(pass!==sp){alert('Wrong Secretary password');return}
+    alert('Login OK - Welcome Secretary');
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appScreen').classList.remove('hidden');
+    return;
+  }
+  alert('For now login as SECRETARY only to test');
+}
+alert('Patch loaded - buttons should work now');
 </script>
 </body>
 </html>
