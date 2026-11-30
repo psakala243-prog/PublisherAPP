@@ -1,7 +1,7 @@
 {
-  "name": "Chipunka PublisherAPP",
+  "name": "PublisherAPP",
   "short_name": "PublisherAPP",
-  "description": "Chipunka Congregation - Congregation's Publisher Record (S-21)",
+  "description": "Congregation - Congregation's Publisher Record (S-21)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
