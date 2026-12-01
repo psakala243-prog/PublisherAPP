@@ -1,4 +1,4 @@
-const CACHE = "chipunka-v2";
+const CACHE = "publisherapp-v1";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.add("./index.html").catch(()=>{})).then(() => self.skipWaiting()));
 });
