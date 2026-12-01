@@ -105,9 +105,16 @@ table input,table select{padding:6px;margin:0;font-size:13px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-import {getFirestore, doc, getDoc, setDoc, onSnapshot} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+import {getFirestore, doc, getDoc, setDoc, onSnapshot, enableIndexedDbPersistence} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1"};
 const app=initializeApp(firebaseConfig); const db=getFirestore(app);
+enableIndexedDbPersistence(db).catch((err) => {});
+const firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1"};
+const app=initializeApp(firebaseConfig); const db=getFirestore(app);
+
+enableIndexedDbPersistence(db).catch((err) => {
+  console.log("Persistence failed", err.code);
+});
 let CONG_CODE=localStorage.getItem('pub_cong_code')||''; let CONG_NAME=localStorage.getItem('pub_cong_name')||'';
 let DIAL_NUMBER=localStorage.getItem('pub_dial')||''; let SEC_CONTACT={phone:'',name:''};
 let mainDoc=null; let publishers=[], users=[], currentUser=null, currentRole='', currentPic='';
@@ -225,7 +232,79 @@ window.printTerritory=function(){let rows=territory.rows; if(!isLeader()){let my
 window.refreshEvents=function(){eventsDirty=false; renderEvents(); document.getElementById('eventsSavedMsg').innerText='Refreshed ✓'}
 window.renderEvents=function(){let map={evCOStart:'coStart',evCOEnd:'coEnd',evCOVenue:'coVenue',evCONotes:'coNotes',evMemDate:'memDate',evMemTime:'memTime',evMemVenue:'memVenue',evMemNotes:'memNotes',evConvStart:'convStart',evConvEnd:'convEnd',evConvVenue:'convVenue',evConvNotes:'convNotes',evAsmStart:'asmStart',evAsmEnd:'asmEnd',evAsmVenue:'asmVenue',evAsmNotes:'asmNotes'}; Object.keys(map).forEach(id=>{let e=document.getElementById(id); if(e){e.value=events[map[id]]||''; e.disabled=!isLeader()}}); document.getElementById('saveEventsBtn').style.display=isLeader()?'inline-block':'none'; document.getElementById('eventsLockMsg').innerText=isLeader()?'You can edit Events.':'View only'}
 window.saveEvents=function(){if(!isLeader()){alert('Only Secretary + Appointed');return} events={coStart:document.getElementById('evCOStart').value,coEnd:document.getElementById('evCOEnd').value,coVenue:document.getElementById('evCOVenue').value,coNotes:document.getElementById('evCONotes').value,memDate:document.getElementById('evMemDate').value,memTime:document.getElementById('evMemTime').value,memVenue:document.getElementById('evMemVenue').value,memNotes:document.getElementById('evMemNotes').value,convStart:document.getElementById('evConvStart').value,convEnd:document.getElementById('evConvEnd').value,convVenue:document.getElementById('evConvVenue').value,convNotes:document.getElementById('evConvNotes').value,asmStart:document.getElementById('evAsmStart').value,asmEnd:document.getElementById('evAsmEnd').value,asmVenue:document.getElementById('evAsmVenue').value,asmNotes:document.getElementById('evAsmNotes').value}; eventsDirty=false; saveCloudFast(); document.getElementById('eventsSavedMsg').innerText='SAVED Events ✓'}
-window.doLogin=async function(){let id=document.getElementById('loginId').value.trim().toUpperCase(); let pass=document.getElementById('loginPass').value.trim(); document.getElementById('loginMsg').innerText='Logging in...'; await ensureData(); let s=await getDoc(mainDoc); let d=s.data(); users=d.users||[]; publishers=(d.publishers||[]).map(normalizePublisher); cleaning=d.cleaning||[]; s30={...s30,...(d.s30||{})}; talks=(d.talks||[]).map(normalizeTalk); avFiles=d.avFiles||[]; cleanFiles=d.cleanFiles||[]; s30Files=d.s30Files||[]; talkFiles=d.talkFiles||[]; assignments=d.assignments||[]; notifications=d.notifications||[]; devotionals=d.devotionals||[]; if(d.secContact) SEC_CONTACT=d.secContact; if(d.dailyList) setK('daily',d.dailyList); if(d.donateList) setK('donate',d.donateList); if(d.galleryList) setK('gallery',d.galleryList); if(d.groupList) setK('groups',d.groupList); if(d.meetings) meetings=normalizeMeetings(d.meetings); if(d.territory) territory=normalizeTerritory(d.territory); if(d.events) events=normalizeEvents(d.events); if(d.reminders) reminders={...reminders,...d.reminders}; let u=users.find(x=>x.id===id&&x.pass===pass); if(!u){document.getElementById('loginMsg').innerText="Wrong ID or Password.";return} currentUser=u; currentRole=u.role; document.getElementById('loginScreen').classList.add('hidden'); document.getElementById('appScreen').classList.remove('hidden'); document.getElementById('greetingBox').innerText=getGreeting()+", "+u.name+"! Welcome to "+CONG_NAME+" Congregation."; document.getElementById('whoLine').innerText="Logged in as: "+u.name+" ("+u.id+" - "+u.role+")"; updateSecDisplay(); fillFormForPublisher(); fillWeekSelect(); fillPublisherSelects(); if(document.getElementById('dialName')) document.getElementById('dialName').value=u.name; showTab('home'); showDash('cleaning'); renderAssignments(); renderNotifications(); renderDevotionals(); renderGroups(); renderDonate(); renderGallery(); renderDaily(); checkCleaningNotify(); loadData();}
+window.doLogin=async function(){
+  let id=document.getElementById('loginId').value.trim().toUpperCase();
+  let pass=document.getElementById('loginPass').value.trim();
+  document.getElementById('loginMsg').innerText='Logging in...';
+  let d=null;
+  try{
+    await ensureData();
+    let s=await getDoc(mainDoc);
+    d=s.data();
+  }catch(e){
+    try{
+      let cu=JSON.parse(localStorage.getItem('pub_cached_users')||'[]');
+      let cp=JSON.parse(localStorage.getItem('pub_cached_publishers')||'[]');
+      if(cu.length){
+        d={users:cu, publishers:cp, cleaning:[], s30:{}, talks:[], avFiles:[], cleanFiles:[], s30Files:[], talkFiles:[], assignments:[], notifications:[], devotionals:[]};
+      }else{
+        document.getElementById('loginMsg').innerText='Offline - login once online first, then you can login offline.';
+        return;
+      }
+    }catch(err){
+      document.getElementById('loginMsg').innerText='Offline - login once online first.';
+      return;
+    }
+  }
+  users=d.users||[];
+  publishers=(d.publishers||[]).map(normalizePublisher);
+  cleaning=d.cleaning||[];
+  s30={...s30,...(d.s30||{})};
+  talks=(d.talks||[]).map(normalizeTalk);
+  avFiles=d.avFiles||[];
+  cleanFiles=d.cleanFiles||[];
+  s30Files=d.s30Files||[];
+  talkFiles=d.talkFiles||[];
+  assignments=d.assignments||[];
+  notifications=d.notifications||[];
+  devotionals=d.devotionals||[];
+  if(d.secContact) SEC_CONTACT=d.secContact;
+  if(d.dailyList) setK('daily',d.dailyList);
+  if(d.donateList) setK('donate',d.donateList);
+  if(d.galleryList) setK('gallery',d.galleryList);
+  if(d.groupList) setK('groups',d.groupList);
+  if(d.meetings) meetings=normalizeMeetings(d.meetings);
+  if(d.territory) territory=normalizeTerritory(d.territory);
+  if(d.events) events=normalizeEvents(d.events);
+  if(d.reminders) reminders={...reminders,...d.reminders};
+  let u=users.find(x=>x.id===id&&x.pass===pass);
+  if(!u){document.getElementById('loginMsg').innerText="Wrong ID or Password.";return}
+  currentUser=u;
+  currentRole=u.role;
+  localStorage.setItem('pub_session', JSON.stringify({congCode:CONG_CODE, congName:CONG_NAME, userId:u.id, userName:u.name, userRole:u.role, userPass:pass}));
+  localStorage.setItem('pub_cached_users', JSON.stringify(users));
+  localStorage.setItem('pub_cached_publishers', JSON.stringify(publishers));
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  document.getElementById('greetingBox').innerText=getGreeting()+", "+u.name+"! Welcome to "+CONG_NAME+" Congregation.";
+  document.getElementById('whoLine').innerText="Logged in as: "+u.name+" ("+u.id+" - "+u.role+")";
+  updateSecDisplay();
+  fillFormForPublisher();
+  fillWeekSelect();
+  fillPublisherSelects();
+  if(document.getElementById('dialName')) document.getElementById('dialName').value=u.name;
+  showTab('home');
+  showDash('cleaning');
+  renderAssignments();
+  renderNotifications();
+  renderDevotionals();
+  renderGroups();
+  renderDonate();
+  renderGallery();
+  renderDaily();
+  checkCleaningNotify();
+  loadData();
+}
 window.logout=function(){location.reload()}
 let backStack=['home'];
 window.showTab=function(t){document.getElementById('dotMenu').classList.add('hidden'); currentTab=t; if(t==='meetings'){meetingsDirty=false; renderMeetings()} if(t==='territory'){terrDirty=false; renderTerritory()} if(t==='events'){eventsDirty=false; renderEvents()} if(t==='s21') renderS21(); if(t==='dashboard') showDash(currentDash); if(t==='assign'){renderAssignments(); fillPublisherSelects()} if(t==='notif') renderNotifications(); if(t==='devotion') renderDevotionals(); if(t==='dial') buildDialReportText(); if(t==='daily') renderDaily(); if(t==='donate') renderDonate(); if(t==='gallery') renderGallery(); if(t==='groups') renderGroups(); if(t==='settings'){let c=document.getElementById('myCongCodeDisplay'); if(c) c.innerText=CONG_CODE; let n=document.getElementById('myCongNameDisplay'); if(n) n.innerText=CONG_NAME; document.getElementById('settingDial').value=SEC_CONTACT.phone||DIAL_NUMBER; document.getElementById('secPhone').value=SEC_CONTACT.phone||''; document.getElementById('secName').value=SEC_CONTACT.name||''} if(t==='reminders'){document.getElementById('remDay').value=reminders.day; document.getElementById('remTime').value=reminders.time; document.getElementById('remMsg').value=reminders.msg; document.getElementById('remWho').value=reminders.who; document.getElementById('remOn').checked=reminders.on; ['remDay','remTime','remMsg','remWho','remOn'].forEach(id=>{document.getElementById(id).disabled=!isLeader()}); document.getElementById('notifStatus').innerText="Notification permission: "+(Notification.permission||'not asked'); checkReportReminder()} ['home','add','meetings','territory','events','users','settings','reminders','s21','dashboard','report','assign','notif','devotion','dial','daily','donate','gallery','groups'].forEach(x=>{let el=document.getElementById('tab-'+x); if(el) el.classList.toggle('hidden',x!==t)}); if(backStack[backStack.length-1]!==t){backStack.push(t); if(backStack.length>20) backStack.shift(); try{history.pushState({tab:t},'', '#'+t)}catch(e){}} }
@@ -282,6 +361,15 @@ window.addEventListener('load', ()=>{
     document.getElementById('congScreen').classList.add('hidden');
     document.getElementById('loginScreen').classList.remove('hidden');
     document.getElementById('congCodeInput').value=CONG_CODE;
+    try{
+      let sess=JSON.parse(localStorage.getItem('pub_session')||'null');
+      if(sess && sess.congCode===CONG_CODE){
+        document.getElementById('loginId').value=sess.userId||'';
+        document.getElementById('loginPass').value=sess.userPass||'';
+        document.getElementById('loginMsg').innerText='Welcome back, '+sess.userName+' - tap Login (works offline too)';
+        if(!navigator.onLine){ setTimeout(()=>{ if(typeof doLogin==='function') doLogin(); }, 500); }
+      }
+    }catch(e){}
   } else {
     document.getElementById('congScreen').classList.remove('hidden');
     document.getElementById('loginScreen').classList.add('hidden');
