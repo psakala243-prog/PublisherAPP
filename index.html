@@ -735,4 +735,52 @@ setTimeout(fixCongName, 1500);
   }, 1500);
 })();
 </script>
+<script>
+// PART 10 - TIMER = DECEMBER (LIVE), REPORT = NOVEMBER (PREVIOUS)
+// Do NOT change getCurrentMonthIndex - it stays as Report Month = Previous Month
+
+function getCalendarMonthIndex(){
+  // Calendar month NOW - Dec = December, Jan = January
+  // MONTHS = ["September","October","November","December","January","February","March","April","May","June","July","August"]
+  let cal = new Date().getMonth(); // 0=Jan ... 11=Dec
+  return (cal + 4) % 12;
+}
+window.getCalendarMonthIndex = getCalendarMonthIndex;
+
+// FULL OVERRIDE of stopTimer - save to CALENDAR month, not report month
+window.stopTimer = async function(){
+  if(timerSecs === 0){ alert('Timer is 0 - Start first'); return; }
+  clearInterval(timerInt);
+  timerRunning = false;
+  let hoursRounded = Math.round((timerSecs/3600)*100)/100;
+  let calIdx = getCalendarMonthIndex(); // <-- DECEMBER in December
+  let repIdx = getCurrentMonthIndex(); // <-- NOVEMBER in December (for reference only)
+  if(!confirm('Save ' + hoursRounded + ' hours (' + formatTimer(timerSecs) + ') to your ' + MONTHS[calIdx] + ' report? \n\nThis is LIVE ministry today, so it goes to ' + MONTHS[calIdx] + '.\nYour ' + MONTHS[repIdx] + ' report is separate.')){
+    return;
+  }
+  let me = publishers.find(p=>p.id===currentUser.id);
+  if(!me){ alert('No S-21 found. Create your record first.'); return; }
+  if(!me.months[calIdx]) me.months[calIdx] = {month:MONTHS[calIdx], shared:true, studies:0, aux:false, hours:0, remarks:"", _savedAt:0};
+  me.months[calIdx].hours = Number(me.months[calIdx].hours||0) + hoursRounded;
+  me.months[calIdx].shared = true;
+  if(!me.months[calIdx]._savedAt) me.months[calIdx]._savedAt = Date.now();
+  me = normalizePublisher(me);
+  await saveCloud();
+  timerSecs = 0;
+  localStorage.setItem(LK('timer_secs'), '0');
+  updateTimerDisplay();
+  document.getElementById('timerStartBtn').innerText = '▶ Start Ministry';
+  document.getElementById('timerMsg').innerText = 'Saved! ' + hoursRounded + ' hours added to your ' + MONTHS[calIdx] + ' report. Total now: ' + me.months[calIdx].hours + ' hrs.';
+  alert('✅ Saved! ' + hoursRounded + ' hours added to DECEMBER (live).');
+  renderS21();
+};
+
+// Also fix Activity Calendar - it already saves to its own calendar month, keep it that way
+// But make sure its message is clear:
+let _origSaveActDay10 = window.saveActDay;
+window.saveActDay = function(){
+  // Activity is LIVE - Dec 1 activity -> December S-21
+  _origSaveActDay10();
+};
+</script>
 </body></html>
