@@ -109,12 +109,6 @@ import {getFirestore, doc, getDoc, setDoc, onSnapshot, enableIndexedDbPersistenc
 const firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1"};
 const app=initializeApp(firebaseConfig); const db=getFirestore(app);
 enableIndexedDbPersistence(db).catch((err) => {});
-const firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1"};
-const app=initializeApp(firebaseConfig); const db=getFirestore(app);
-
-enableIndexedDbPersistence(db).catch((err) => {
-  console.log("Persistence failed", err.code);
-});
 let CONG_CODE=localStorage.getItem('pub_cong_code')||''; let CONG_NAME=localStorage.getItem('pub_cong_name')||'';
 let DIAL_NUMBER=localStorage.getItem('pub_dial')||''; let SEC_CONTACT={phone:'',name:''};
 let mainDoc=null; let publishers=[], users=[], currentUser=null, currentRole='', currentPic='';
