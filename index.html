@@ -169,7 +169,16 @@ let CONG_CODE="",CONG_NAME="",currentUser=null,currentRole="",currentTab="home",
 let publishers=[],users=[],cleaning=[],s30={},talks=[],avFiles=[],cleanFiles=[],s30Files=[],talkFiles=[],assignments=[],notifications=[],devotionals=[],meetings={},territory={},events={},reminders={},carts=[],duties=[],eventsNW=[];
 let SEC_CONTACT={phone:"0977399807",name:"Secretary"};
 let meetingsDirty=false,terrDirty=false,eventsDirty=false,currentPic="",tempCleanPeople=[],timerSecs=0,timerInt=null,timerRunning=false;
-let firebaseConfig={apiKey:"AIzaSyDq6MJKw8pGzXq4mR6pA9qGzXq4mR6pA9qGzX",authDomain:"publisherapp-4d9c2.firebaseapp.com",projectId:"publisherapp-4d9c2",storageBucket:"publisherapp-4d9c2.appspot.com",messagingSenderId:"123456789012",appId:"1:123456789012:web:abcdef123456"};
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",
+  authDomain: "publisherapp-f38af.firebaseapp.com",
+  projectId: "publisherapp-f38af",
+  storageBucket: "publisherapp-f38af.firebasestorage.app",
+  messagingSenderId: "8811787300",
+  appId: "1:8811787300:web:b3604bc37bc1fa809f54b1",
+  measurementId: "G-EJGZJWE211"
+};
 try{firebase.initializeApp(firebaseConfig)}catch(e){}
 let db=null; try{db=firebase.firestore()}catch(e){}
 function getDocRef(){return db.collection("congregations").doc(CONG_CODE)}
@@ -211,7 +220,7 @@ window.delDuty=function(i){duties.splice(i,1);renderDuties();saveCloudFast()}
 /* ===== NW WAY - CARTS ===== */
 window.renderCarts=function(){let f=document.getElementById('cartForm');if(f)f.style.display=isLeader()?'block':'none';let names=publishers.map(p=>p.name).sort();let h='<option value="">-- Select --</option>'+names.map(n=>'<option>'+n+'</option>').join('');let p1=document.getElementById('cartP1');if(p1)p1.innerHTML=h;let p2=document.getElementById('cartP2');if(p2)p2.innerHTML=h;let l=document.getElementById('cartList');if(!l)return;l.innerHTML=carts.length?carts.map((c,i)=>'<div class="card">🛒 <b>'+(c.loc||'')+'</b><br><span class="small">'+(c.date||'')+' - '+(c.shift||'')+'</span><br>👥 '+(c.p1||'')+' + '+(c.p2||'')+(isLeader()?'<br><button class="btn-red" onclick="delCart('+i+')">Delete</button>':'')+'</div>').join(''):'<p class="small">No cart shifts yet.</p>';renderMyWeek()}
 window.addCart=function(){if(!isLeader()){alert('Only Secretary + Appointed');return}let loc=document.getElementById('cartLoc').value.trim();let date=document.getElementById('cartDate').value;if(!loc||!date){alert('Location + Date required');return}carts.unshift({loc:loc,date:date,shift:document.getElementById('cartShift').value,p1:document.getElementById('cartP1').value,p2:document.getElementById('cartP2').value});notifications.unshift({id:'N'+Date.now(),type:'Cart',title:'Cart Shift',body:loc+' - '+date+' - '+(document.getElementById('cartP1').value)+' + '+(document.getElementById('cartP2').value),created:Date.now(),read:false});document.getElementById('cartLoc').value='';renderCarts();renderNotifications();saveCloudFast();alert('Cart shift saved!')}
-window.delCart=function(i){carts.splice(i,1);renderCarts();saveCloudFast()}<script>
+window.delCart=function(i){carts.splice(i,1);renderCarts();saveCloudFast()}
 function fillWeekSelect(){let s=document.getElementById('cleanWeek');if(!s)return;let opts='';let now=new Date();for(let i=0;i<12;i++){let d=new Date(now);d.setDate(d.getDate()+i*7);let w=d.toISOString().slice(0,10);opts+='<option value="'+w+'">'+w+'</option>'}s.innerHTML=opts;let dw=document.getElementById('dutyWeek');if(dw)dw.innerHTML=opts}
 function fillPublisherSelects(){let names=publishers.map(p=>p.name).sort();let h='<option value="">-- Select --</option>'+names.map(n=>'<option>'+n+'</option>').join('');let cg=document.getElementById('cleanGroupSelect');if(cg)cg.innerHTML=h;let over=document.getElementById('grpOver');if(over)over.innerHTML=h;let asst=document.getElementById('grpAsst');if(asst)asst.innerHTML=h}
 function visiblePublishers(){if(isLeader())return publishers;let me=(currentUser?currentUser.name||'':'').toLowerCase();let groups=getK('groups',[]);let myGroups=groups.filter(g=>g.overseer.toLowerCase()===me||g.assistant.toLowerCase()===me);if(myGroups.length){let names=myGroups.map(g=>g.group.toLowerCase());return publishers.filter(p=>names.includes((p.group||'').toLowerCase())||(p.name||'').toLowerCase()===me)}return publishers.filter(p=>(p.name||'').toLowerCase()===me)}
