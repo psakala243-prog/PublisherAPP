@@ -161,7 +161,26 @@ table input,table select{padding:6px;margin:0;font-size:13px}
 <div id="reqList"></div></div>
 <div id="tab-me" class="card hidden"><h3>👤 Me</h3>
 <div class="card" style="background:#eff6ff"><b>Field Service</b><br><button class="btn-blue" onclick="showTab('s21')" style="width:100%">👥 Publishers - My Group</button><button class="btn-blue" onclick="showTab('activity')" style="width:100%">📆 Field Service Activity</button><button class="btn-blue" onclick="showTab('activity')" style="width:100%">📖 Field Service History</button><button class="btn-gray" onclick="alert('Auxiliary Pioneer: Ask Secretary to change your Pioneer Status in your S-21 record.')" style="width:100%">🟡 Auxiliary Pioneer</button></div>
-<div class="card" style="background:#fef9c3"><b>Person Information</b><br><label>Away Period - From</label><input id="awayFrom" type="date"><label>Away Period - To</label><input id="awayTo" type="date"><label>Reason</label><input id="awayReason" placeholder="e.g. Travelling"><button class="btn-green" onclick="saveAway()">Save Away Period</button><div id="awayList"></div><button class="btn-blue" onclick="showTab('add')" style="width:100%">📞 My Contact Information</button><button class="btn-blue" onclick="alert('Emergency Contacts: Ask Secretary to add in your record notes.')" style="width:100%">🚨 My Emergency Contacts</button><button class="btn-blue" onclick="alert('Delegates: Ask Secretary to add a delegate.')" style="width:100%">👥 Delegates</button></div>
+<div class="card" style="background:#fef9c3"><b>Person Information</b><br><label>Away Period - From</label><input id="awayFrom" type="date"><label>Away Period - To</label><input id="awayTo" type="date"><label>Reason</label><input id="awayReason" placeholder="e.g. Travelling"><button class="btn-green" onclick="saveAway()">Save Away Period</button><div id="awayList"></div><div class="card" style="background:#fff">
+<b>📞 My Contact Information</b><br>
+<label>Phone / WhatsApp</label><input id="myPhone" placeholder="e.g. 0977000000">
+<label>Email</label><input id="myEmail" placeholder="e.g. name@gmail.com">
+<label>Address</label><input id="myAddress" placeholder="e.g. Chipunka, Ndola">
+<button class="btn-green" onclick="saveMyContact()">Save My Contact</button><div id="myContactView" class="small"></div>
+</div>
+<div class="card" style="background:#fff">
+<b>🚨 My Emergency Contacts</b><br>
+<label>Name</label><input id="emName" placeholder="e.g. Mary Sakala">
+<label>Phone</label><input id="emPhone" placeholder="e.g. 0977000000">
+<label>Relationship</label><input id="emRel" placeholder="e.g. Wife / Brother">
+<button class="btn-green" onclick="saveEmergency()">Add Emergency Contact</button><div id="emList"></div>
+</div>
+<div class="card" style="background:#fff">
+<b>👥 Delegates</b><br><span class="small">A Delegate is someone who can send your report for you when you are away.</span><br>
+<label>Select Delegate - Publisher</label><select id="delSelect"></select>
+<label>What can they do?</label><select id="delPerm"><option>Send My Report</option><option>Send My Report + View My S-21</option></select>
+<button class="btn-green" onclick="saveDelegate()">Add Delegate</button><div id="delList"></div>
+</div></div>
 <div class="card" style="background:#f0fdf4"><b>Publishers - By Group</b><div id="meGroupList"></div><div class="card" style="background:#fef9c3"><b>✈️ Away</b><div id="meAwayList"></div></div></div></div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -346,5 +365,307 @@ window.addEventListener('load',()=>{let saved=parseInt(localStorage.getItem(LK('
 </script>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js')}
+</script>
+<script>
+// PART 6 - REAL DELEGATES + EMERGENCY + CONTACT
+let myContact = getK('myContact_' + (currentUser?currentUser.id:'guest'), {});
+let emergencyList = getK('emergency_' + (currentUser?currentUser.id:'guest'), []);
+let delegateList = getK('delegates_' + (currentUser?currentUser.id:'guest'), []);
+window.saveMyContact = function(){
+  myContact = {phone:document.getElementById('myPhone').value, email:document.getElementById('myEmail').value, address:document.getElementById('myAddress').value};
+  setK('myContact_' + currentUser.id, myContact);
+  renderMyContact();
+  saveCloudFast();
+  alert('Contact Saved!');
+}
+window.renderMyContact = function(){
+  let v = document.getElementById('myContactView'); if(!v) return;
+  v.innerHTML = myContact.phone ? 'Phone: <b>'+myContact.phone+'</b><br>Email: '+(myContact.email||'')+'<br>Address: '+(myContact.address||'') : 'No contact saved yet.';
+  if(document.getElementById('myPhone')) document.getElementById('myPhone').value = myContact.phone||'';
+  if(document.getElementById('myEmail')) document.getElementById('myEmail').value = myContact.email||'';
+  if(document.getElementById('myAddress')) document.getElementById('myAddress').value = myContact.address||'';
+}
+window.saveEmergency = function(){
+  let n = document.getElementById('emName').value.trim();
+  let p = document.getElementById('emPhone').value.trim();
+  if(!n || !p){ alert('Name + Phone required'); return; }
+  emergencyList.unshift({name:n, phone:p, rel:document.getElementById('emRel').value});
+  setK('emergency_' + currentUser.id, emergencyList);
+  document.getElementById('emName').value=''; document.getElementById('emPhone').value=''; document.getElementById('emRel').value='';
+  renderEmergency(); saveCloudFast(); alert('Emergency Contact Added!');
+}
+window.renderEmergency = function(){
+  let el = document.getElementById('emList'); if(!el) return;
+  el.innerHTML = emergencyList.map((e,i)=>'<div class="card">🚨 <b>'+e.name+'</b> - '+e.phone+' ('+(e.rel||'')+')<br><button class="btn-red" onclick="delEmergency('+i+')">Delete</button></div>').join('') || '<p class="small">No emergency contacts yet.</p>';
+}
+window.delEmergency = function(i){ emergencyList.splice(i,1); setK('emergency_' + currentUser.id, emergencyList); renderEmergency(); saveCloudFast(); }
+window.saveDelegate = function(){
+  let d = document.getElementById('delSelect').value;
+  if(!d){ alert('Select a Publisher'); return; }
+  if(d === currentUser.name){ alert('You cannot delegate to yourself'); return; }
+  delegateList.unshift({name:d, perm:document.getElementById('delPerm').value, by:currentUser.name, date:new Date().toISOString().slice(0,10)});
+  setK('delegates_' + currentUser.id, delegateList);
+  renderDelegates(); saveCloudFast(); alert('Delegate Added: ' + d + ' can now send your report.');
+}
+window.renderDelegates = function(){
+  let el = document.getElementById('delList'); if(!el) return;
+  el.innerHTML = delegateList.map((d,i)=>'<div class="card">👥 <b>'+d.name+'</b><br><span class="small">'+d.perm+' - Added '+d.date+'</span><br><button class="btn-red" onclick="delDelegate('+i+')">Remove</button></div>').join('') || '<p class="small">No delegates yet.</p>';
+  let sel = document.getElementById('delSelect'); if(sel){
+    let names = publishers.map(p=>p.name).sort();
+    sel.innerHTML = '<option value="">-- Select Publisher --</option>' + names.map(n=>'<option>'+n+'</option>').join('');
+  }
+}
+window.delDelegate = function(i){ delegateList.splice(i,1); setK('delegates_' + currentUser.id, delegateList); renderDelegates(); saveCloudFast(); }
+// Hook into Me tab
+let oldRenderMe2 = window.renderMe;
+window.renderMe = function(){
+  if(oldRenderMe2) oldRenderMe2();
+  // reload per-user data on tab open
+  if(currentUser){
+    myContact = getK('myContact_' + currentUser.id, {});
+    emergencyList = getK('emergency_' + currentUser.id, []);
+    delegateList = getK('delegates_' + currentUser.id, []);
+  }
+  renderMyContact(); renderEmergency(); renderDelegates();
+}
+</script>
+<script>
+// ===== PART 7 - FIX 1,2,3,4 =====
+
+// --- FIX 1: SHOW CONG NAME, NOT NUMBER ---
+// Save name in cloud + load it
+let _oldBuildPayload = window.buildCloudPayload;
+window.buildCloudPayload = function(){
+  let p = _oldBuildPayload ? _oldBuildPayload() : {};
+  p.congName = CONG_NAME; p.congCode = CONG_CODE;
+  return p;
+};
+async function fixCongName(){
+  try{
+    if(!CONG_CODE || !db) return;
+    let s = await getDocRef().get(); let d = s.data()||{};
+    if(d.congName && d.congName !== CONG_CODE){
+      CONG_NAME = d.congName;
+    } else if(d.congName){
+      CONG_NAME = d.congName;
+    } else {
+      // No name saved yet - ask once, save it
+      let saved = JSON.parse(localStorage.getItem('pub_cong')||'null');
+      if(saved && saved.name && saved.name !== saved.code){
+        CONG_NAME = saved.name;
+        await saveCloudFast();
+      }
+    }
+    let t = document.getElementById('congTitle'); if(t) t.innerText = CONG_NAME;
+    let g = document.getElementById('greetingBox'); if(g && currentUser) g.innerText = getGreeting()+", "+currentUser.name+"! Welcome to "+CONG_NAME+" Congregation.";
+    localStorage.setItem('pub_cong', JSON.stringify({code:CONG_CODE, name:CONG_NAME}));
+  }catch(e){}
+}
+// If Secretary registers with a NUMBER as code, let him fix name once:
+// In Settings, add Name field - we patch Settings display
+let _oldShowTab7 = window.showTab;
+window.showTab = function(t){
+  _oldShowTab7(t);
+  if(t==='settings'){
+    // Add Cong Name fix box if not there
+    let el = document.getElementById('tab-settings');
+    if(el && !document.getElementById('fixCongNameInput')){
+      let div = document.createElement('div');
+      div.className='card'; div.style.background='#fef9c3';
+      div.innerHTML = '<b>🏛️ Fix Congregation Name - Shows at Top</b><br><span class="small">Your top shows Code: '+CONG_CODE+'. Type real name here:</span><br><label>Congregation Name</label><input id="fixCongNameInput" value="'+(CONG_NAME!==CONG_CODE?CONG_NAME:'')+'" placeholder="e.g. Chipunka"><button class="btn-green" onclick="saveFixCongName()">Save Congregation Name</button>';
+      el.insertBefore(div, el.firstChild);
+    }
+  }
+  if(t==='add'){
+    // FIX 2: Build months if empty
+    let mb = document.getElementById('monthsBody');
+    if(mb && mb.innerHTML.trim()===''){
+      buildMonths(null);
+    }
+  }
+};
+window.saveFixCongName = function(){
+  let v = document.getElementById('fixCongNameInput').value.trim();
+  if(!v){ alert('Type name'); return; }
+  CONG_NAME = v;
+  localStorage.setItem('pub_cong', JSON.stringify({code:CONG_CODE, name:CONG_NAME}));
+  document.getElementById('congTitle').innerText = CONG_NAME;
+  saveCloudFast().then(()=>{ alert('Saved! Top will now show: '+CONG_NAME); fixCongName(); });
+};
+
+// --- FIX 2: SAVE BUTTON ON NEW S-21 ---
+// Guard saveRecord - if months rows missing, build them first
+let _origSaveRecord = window.saveRecord;
+window.saveRecord = function(){
+  let mb = document.getElementById('monthsBody');
+  if(!mb || mb.innerHTML.trim()==='' || !document.getElementById('mShared0')){
+    buildMonths(null);
+    alert('Monthly table was empty - I rebuilt it. Tap Save again now.');
+    return;
+  }
+  try{ _origSaveRecord(); }
+  catch(e){
+    alert('Save error: '+e.message+' - I rebuilt the table, tap Save again.');
+    buildMonths(null);
+  }
+};
+// Also fix Clear - it must rebuild months
+let _origClear = window.clearForm;
+window.clearForm = function(){
+  _origClear();
+  // Clear was blocked for publishers - for Secretary it clears, then rebuild
+  setTimeout(()=>{ let mb=document.getElementById('monthsBody'); if(mb && mb.innerHTML.trim()==='') buildMonths(null); }, 100);
+};
+// When Secretary clicks My Record / Add new, always ensure months exist
+// Patch editPub / new record flow: if fId is empty, it's new
+document.addEventListener('click', function(e){
+  if(e.target && e.target.innerText && e.target.innerText.includes('My Record')){
+    setTimeout(()=>{ let mb=document.getElementById('monthsBody'); if(mb && mb.innerHTML.trim()==='') buildMonths(null); }, 200);
+  }
+});
+
+// --- FIX 3: SONG BEFORE LIVING TALK ---
+// Add field to Schedules form + detail view
+(function(){
+  let form = document.getElementById('schedForm');
+  if(form && !document.getElementById('schSongLiving')){
+    let inp = document.createElement('input');
+    inp.id='schSongLiving'; inp.placeholder='e.g. 109 - Song Before Living Talk';
+    let label = document.createElement('label'); label.innerText='Song Before Living as Christians';
+    // Insert before Living input
+    let living = document.getElementById('schLiving');
+    if(living && living.parentNode){
+      living.parentNode.insertBefore(label, living);
+      living.parentNode.insertBefore(inp, living);
+    }
+  }
+})();
+// Patch saveSchedule to include songLiving
+let _origSaveSched = window.saveSchedule;
+window.saveSchedule = function(){
+  // Temporarily store songLiving in notes? No - patch by wrapping:
+  // We save it into localStorage and merge after original save
+  let songLiving = document.getElementById('schSongLiving') ? document.getElementById('schSongLiving').value : '';
+  // Call original
+  _origSaveSched();
+  // Now patch the saved record
+  let d = document.getElementById('schDate').value;
+  let type = document.getElementById('schType').value;
+  let s = schedules.find(x=>x.date===d && x.type===type);
+  if(s){ s.songLiving = songLiving; setK('schedules', schedules); saveCloudFast(); }
+};
+// Patch openSchedule to show Song before Living
+let _origOpenSched = window.openSchedule;
+window.openSchedule = function(date, type){
+  _origOpenSched(date, type);
+  let s = schedules.find(x=>x.date===date && x.type===type);
+  if(s && s.songLiving){
+    let el = document.getElementById('schedDetail');
+    if(el && !el.innerHTML.includes('Song Before Living')){
+      el.innerHTML = el.innerHTML.replace('<p><b>Living as Christians:</b>', '<p><b>Song Before Living:</b> '+s.songLiving+'</p><p><b>Living as Christians:</b>');
+      // If Living was empty, still show song - insert before CBS
+      if(!s.living){
+        el.innerHTML = el.innerHTML.replace('<p><b>Congregation Bible Study:</b>', '<p><b>Song Before Living:</b> '+s.songLiving+'</p><p><b>Congregation Bible Study:</b>');
+      }
+    }
+  }
+  // Also show in form when opening
+  if(s && document.getElementById('schSongLiving')) document.getElementById('schSongLiving').value = s.songLiving||'';
+};
+
+// --- FIX 4: TALKS, DUTIES, ASSIGNMENTS, CART, CLEANING SHOW ONLY TO ASSIGNED PERSON ---
+function isAssignedToMe(nameField){
+  if(!currentUser) return false;
+  if(isLeader()) return true;
+  let me = (currentUser.name||'').toLowerCase().trim();
+  return (nameField||'').toLowerCase().trim() === me;
+}
+function nameMatches(nameField, meName){
+  return (nameField||'').toLowerCase().trim() === (meName||'').toLowerCase().trim();
+}
+// Override renderAssignments - publisher sees only his
+let _origRenderAssign = window.renderAssignments;
+window.renderAssignments = function(){
+  _origRenderAssign();
+  if(!isLeader() && currentUser){
+    let me = currentUser.name;
+    let my = assignments.filter(a=>nameMatches(a.pub, me));
+    let tw = document.getElementById('assignThisWeek');
+    if(tw) tw.innerHTML = my.length ? my.map(a=>'<div class="card" style="background:#f0fdf4">📌 <b>'+a.type+'</b><br><span class="small">'+(a.date||'')+' - '+(a.detail||'')+'</span><br><b>Assigned to YOU</b></div>').join('') : '<p class="small">No assignments for you this week.</p>';
+    let al = document.getElementById('assignList');
+    if(al) al.innerHTML = my.length ? my.map(a=>'<div class="card" style="background:#f0fdf4">📌 <b>'+a.type+'</b><br><span class="small">'+(a.date||'')+' - '+(a.detail||'')+'</span></div>').join('') : '<p class="small">No assignments for you.</p>';
+    let myBox = document.getElementById('assignMyWeek');
+    if(myBox) myBox.innerHTML = '<b>📌 MY ASSIGNMENTS - '+me+'</b><br>' + (my.length ? my.map(a=>a.type+' - '+a.date).join('<br>') : 'None');
+    myBox.style.display='block';
+  }
+};
+// Override renderDuties
+let _origRenderDuties = window.renderDuties;
+window.renderDuties = function(){
+  _origRenderDuties();
+  if(!isLeader() && currentUser){
+    let me = currentUser.name;
+    let my = duties.filter(d=>nameMatches(d.pub, me));
+    let l = document.getElementById('dutyList');
+    if(l) l.innerHTML = my.length ? my.map(d=>'<div class="card" style="background:#f0fdf4">🧹 <b>'+d.type+'</b><br><span class="small">'+(d.date||'')+' - '+(d.week||'')+' - '+(d.area||'')+'</span><br><b>Duty for YOU</b></div>').join('') : '<p class="small">No duties for you.</p>';
+  }
+};
+// Override renderCarts
+let _origRenderCarts = window.renderCarts;
+window.renderCarts = function(){
+  _origRenderCarts();
+  if(!isLeader() && currentUser){
+    let me = currentUser.name;
+    let my = carts.filter(c=>nameMatches(c.p1, me) || nameMatches(c.p2, me));
+    let l = document.getElementById('cartList');
+    if(l) l.innerHTML = my.length ? my.map(c=>'<div class="card" style="background:#f0fdf4">🛒 <b>'+(c.loc||'')+'</b><br><span class="small">'+(c.date||'')+' - '+(c.shift||'')+'</span><br>👥 '+(c.p1||'')+' + '+(c.p2||'')+'<br><b>Cart for YOU</b></div>').join('') : '<p class="small">No cart shifts for you.</p>';
+  }
+};
+// Override renderTalksList - publisher sees only talks where he is Speaker / Chairman / Reader / Hospitality
+let _origRenderTalks = window.renderTalksList;
+window.renderTalksList = function(){
+  _origRenderTalks();
+  if(!isLeader() && currentUser){
+    let me = currentUser.name;
+    let filtered = talks.filter(t=> nameMatches(t.speaker, me) || nameMatches(t.chairman, me) || nameMatches(t.reader, me) || nameMatches(t.hospitality, me));
+    // Also filter by current LOCAL/AWAY tab
+    filtered = filtered.filter(t=> currentTalkTab==='local' ? t.type!=='Away' : t.type==='Away');
+    let el = document.getElementById('talksList');
+    if(el){
+      if(!filtered.length){ el.innerHTML = '<p class="small">No talks assigned to you in '+(currentTalkTab==='local'?'LOCAL':'AWAY')+'.</p>'; }
+      else{
+        el.innerHTML = filtered.map(t=>'<div class="card" style="background:#f0fdf4;border-left:5px solid #16a34a"><b>Talk '+(t.num||'')+' - '+(t.title||'')+'</b> - '+(t.type||'')+'<br><span class="small">'+(t.date||'')+' - Cong: '+(t.cong||'')+'</span><br><b>YOUR ROLE:</b> '+(nameMatches(t.speaker,me)?'Speaker ':'' )+(nameMatches(t.chairman,me)?'Chairman ':'' )+(nameMatches(t.reader,me)?'Reader ':'' )+(nameMatches(t.hospitality,me)?'Hospitality':'')+'</div>').join('');
+      }
+    }
+  }
+};
+// Fix renderMyWeek - use trimmed lowercase + include cleaning where people list contains me
+let _origMyWeek = window.renderMyWeek;
+window.renderMyWeek = function(){
+  _origMyWeek();
+  // Ensure My Week box shows even if original hid it due to case mismatch
+  if(currentUser){
+    let me = (currentUser.name||'').toLowerCase().trim();
+    let has = assignments.some(a=>nameMatches(a.pub, me)) || talks.some(t=>nameMatches(t.speaker,me)||nameMatches(t.chairman,me)||nameMatches(t.reader,me)||nameMatches(t.hospitality,me)) || duties.some(d=>nameMatches(d.pub,me)) || carts.some(c=>nameMatches(c.p1,me)||nameMatches(c.p2,me)) || cleaning.some(c=>(c.people||'').toLowerCase().includes(me));
+    let box = document.getElementById('myWeekBox');
+    if(has && box){
+      box.style.display='block';
+      if(!box.innerHTML.includes('MY WEEK')) box.innerHTML = '<b>📌 MY WEEK - '+currentUser.name+'</b><br>Check Assignments, Talks, Duties, Cart below.';
+    }
+  }
+};
+// Fix Dashboard Cleaning - publisher sees only his cleaning
+let _origRenderDash = window.renderDashboard;
+window.renderDashboard = function(){
+  _origRenderDash();
+  if(!isLeader() && currentUser){
+    let me = (currentUser.name||'').toLowerCase().trim();
+    let myClean = cleaning.filter(c=>(c.people||'').toLowerCase().includes(me));
+    let cl = document.getElementById('cleanList');
+    if(cl) cl.innerHTML = myClean.length ? myClean.map(c=>'<div class="card" style="background:#f0fdf4">🧹 <b>'+(c.week||'')+'</b><br>👥 '+(c.people||'')+'<br><span class="small">Area: '+(c.area||'')+'</span><br><b>Cleaning for YOU</b></div>').join('') : '<p class="small">No cleaning for you.</p>';
+  }
+};
+// Run cong name fix on load
+setTimeout(fixCongName, 1500);
 </script>
 </body></html>
