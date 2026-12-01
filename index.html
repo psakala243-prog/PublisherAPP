@@ -668,4 +668,71 @@ window.renderDashboard = function(){
 // Run cong name fix on load
 setTimeout(fixCongName, 1500);
 </script>
+<script>
+// PART 8 - FORCE FIX CONG NAME - WORKS EVEN IF OLD NAME WAS 70755
+(function(){
+  // 1. Check if we already have a fixed name saved locally
+  let fixed = localStorage.getItem('FIXED_CONG_NAME') || '';
+  if(fixed){
+    // Force it everywhere, every second - nothing can overwrite it
+    setInterval(function(){
+      let t = document.getElementById('congTitle');
+      if(t && t.innerText !== fixed) t.innerText = fixed;
+      let g = document.getElementById('greetingBox');
+      if(g && g.innerText.includes('70755')) g.innerText = g.innerText.replace(/70755/g, fixed);
+      let tv = document.getElementById('todayVerseText');
+      if(tv && tv.innerText.includes('70755')) tv.innerText = tv.innerText.replace(/70755/g, fixed);
+    }, 1000);
+    return;
+  }
+
+  // 2. No fixed name yet - show a yellow box at top of Home that CANNOT be missed
+  function showFixBox(){
+    let home = document.getElementById('tab-home');
+    if(!home) return;
+    if(document.getElementById('forceFixNameBox')) return;
+    let div = document.createElement('div');
+    div.id = 'forceFixNameBox';
+    div.style.cssText = 'background:#facc15;padding:14px;border-radius:12px;border:3px solid #dc2626;margin-bottom:10px';
+    div.innerHTML = '<b style="color:#991b1b;font-size:16px">⚠️ YOUR CONG NAME IS SAVED AS 70755 - FIX IT HERE:</b><br><span class="small">Type your REAL congregation name, e.g. Chipunka</span><br><input id="forceNameInput" placeholder="e.g. Chipunka" style="width:100%;padding:12px;margin:8px 0;border:2px solid #000;border-radius:10px"><button onclick="doForceFixName()" style="width:100%;padding:12px;background:#16a34a;color:#fff;border-radius:10px;font-weight:900">✅ SAVE NAME - CHANGE TOP NOW</button>';
+    home.insertBefore(div, home.firstChild);
+  }
+
+  window.doForceFixName = function(){
+    let v = document.getElementById('forceNameInput').value.trim();
+    if(!v){ alert('Type your congregation name first'); return; }
+    // Save in 3 places so it NEVER goes back to 70755
+    localStorage.setItem('FIXED_CONG_NAME', v);
+    // Update the pub_cong record
+    try{
+      let o = JSON.parse(localStorage.getItem('pub_cong')||'{}');
+      o.name = v; localStorage.setItem('pub_cong', JSON.stringify(o));
+    }catch(e){}
+    // Update live
+    CONG_NAME = v;
+    let t = document.getElementById('congTitle'); if(t) t.innerText = v;
+    let g = document.getElementById('greetingBox'); if(g) g.innerText = g.innerText.replace(/70755/g, v);
+    // Save to cloud too - direct, no old function
+    try{
+      if(db && CONG_CODE){
+        db.collection("congregations").doc(CONG_CODE).set({congName:v, congCode:CONG_CODE}, {merge:true});
+      }
+    }catch(e){}
+    alert('DONE! Top now shows: ' + v + ' - Refresh the page.');
+    location.reload();
+  };
+
+  // Show box after login, every time Home is shown, until fixed
+  setInterval(function(){
+    let app = document.getElementById('appScreen');
+    if(app && !app.classList.contains('hidden')){
+      let title = document.getElementById('congTitle');
+      // If title is all numbers, it's the code, not a name - show fix box
+      if(title && /^\d+$/.test(title.innerText.trim())){
+        showFixBox();
+      }
+    }
+  }, 1500);
+})();
+</script>
 </body></html>
