@@ -994,4 +994,204 @@ window.submitVideoReport = function(){
 };
 setTimeout(renderVideoReportCard, 800);
 </script>
+<script>
+// ===== FINAL FIX - ALL IN ONE - DELETE ALL OLD PATCHES =====
+window.getCurrentMonthIndex = function(){
+  let now = new Date();
+  let prev = new Date(now.getFullYear(), now.getMonth()-1, 1);
+  return (prev.getMonth()+4)%12;
+};
+window.getCalendarMonthIndex = function(){
+  return (new Date().getMonth()+4)%12;
+};
+window.renderUsers = function(){
+  let el = document.getElementById('usersList'); if(!el) return;
+  let list = window.users || [];
+  el.innerHTML = '<h4>All Logins ('+list.length+')</h4>' + list.map(function(u){
+    return '<div class="card"><b>'+u.id+'</b> - '+u.name+' ('+u.role+')<br><span class="small">Password: '+u.pass+'</span> <button onclick="navigator.clipboard.writeText(\''+u.pass+'\')">Copy</button></div>';
+  }).join('') || '<p class="small">No accounts yet.</p>';
+};
+window.createUser = function(){
+  if(!isLeader()){ alert('Only Secretary / Appointed'); return; }
+  let id = document.getElementById('uId').value.trim().toUpperCase();
+  let name = document.getElementById('uName').value.trim();
+  let pass = document.getElementById('uPass').value.trim();
+  let role = document.getElementById('uRole').value;
+  if(!id || !name || !pass){ alert('All fields required'); return; }
+  if(!window.users) window.users = [];
+  let ex = window.users.find(function(x){ return x.id===id; });
+  if(ex){ ex.name=name; ex.pass=pass; ex.role=role; }
+  else window.users.push({id:id, name:name, pass:pass, role:role});
+  renderUsers(); saveCloudFast(); alert('Saved: '+id+' / '+pass);
+  document.getElementById('uId').value=''; document.getElementById('uName').value=''; document.getElementById('uPass').value='';
+};
+// NEW PUBLISHER - Creates Login + S-21 together
+window.createNewPublisher = function(){
+  if(!isLeader()){ alert('Only Secretary'); return; }
+  let id = document.getElementById('uId').value.trim().toUpperCase();
+  let name = document.getElementById('uName').value.trim();
+  let pass = document.getElementById('uPass').value.trim();
+  let role = document.getElementById('uRole').value;
+  if(!id || !name || !pass){ alert('Enter ID, Name, Password in Users & Logins first'); return; }
+  createUser();
+  if(!publishers.find(function(p){ return p.id===id; })){
+    let rec = {id:id, name:name, dob:'', bap:'', sex:'', hope:'', appoint:'', pioneer:'Publisher', group:'', year:'2025-2026', months:MONTHS.map(function(m){ return {month:m, shared:false, studies:0, aux:false, hours:0, credit:0, remarks:'', _savedAt:0}; }), pic:'', totalHours:0, totalStudies:0};
+    publishers.push(normalizePublisher(rec));
+  }
+  renderS21(); saveCloudFast(); alert('New Publisher created: '+name+' - Login '+id+' + S-21 ready');
+};
+window.doLogin = async function(){
+  let id = document.getElementById('loginId').value.trim().toUpperCase();
+  let pass = document.getElementById('loginPass').value.trim();
+  let msg = document.getElementById('loginMsg');
+  if(!id || !pass){ msg.innerText='Enter ID and Password'; return; }
+  msg.innerText='Logging in...';
+  let d = {};
+  try{ await ensureData(); let s = await getDocRef().get(); d = s.data()||{}; }catch(e){ msg.innerText='Offline - using saved logins'; }
+  if(d.users && d.users.length) window.users = d.users;
+  if(d.publishers) publishers = d.publishers.map(normalizePublisher);
+  if(d.cleaning) cleaning = d.cleaning;
+  if(d.s30) s30 = Object.assign({}, s30, d.s30);
+  if(d.talks) talks = d.talks.map(normalizeTalk);
+  if(d.secContact) SEC_CONTACT = d.secContact;
+  if(d.congName) CONG_NAME = d.congName;
+  if(d.meetings) meetings = normalizeMeetings(d.meetings);
+  if(d.territory) territory = normalizeTerritory(d.territory);
+  if(d.events) events = normalizeEvents(d.events);
+  if(d.schedules) schedules = d.schedules;
+  if(d.activity) activity = d.activity;
+  if(d.requestsList) requestsList = d.requestsList;
+  if(d.awayList) awayList = d.awayList;
+  if(d.assignments) assignments = d.assignments;
+  if(d.carts) carts = d.carts;
+  if(d.duties) duties = d.duties;
+  if(d.eventsExtra) eventsExtra = d.eventsExtra;
+  if(d.notifications) notifications = d.notifications;
+  if(d.devotionals) devotionals = d.devotionals;
+  let u = (window.users||[]).find(function(x){ return x.id===id && String(x.pass).trim()===pass; });
+  if(!u){
+    let byId = (window.users||[]).find(function(x){ return x.id===id; });
+    msg.innerText = byId ? 'Wrong Password for '+id+'. Correct is: '+byId.pass : 'Wrong ID. Found: '+(window.users||[]).map(function(x){return x.id;}).join(', ');
+    return;
+  }
+  currentUser = u; currentRole = u.role;
+  localStorage.setItem('pub_session', JSON.stringify({congCode:CONG_CODE, congName:CONG_NAME, userId:u.id, userName:u.name, userRole:u.role, userPass:pass}));
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  document.getElementById('greetingBox').innerText = getGreeting()+", "+u.name+"! Welcome to "+CONG_NAME+" Congregation.";
+  document.getElementById('whoLine').innerText = "Logged in as: "+u.name+" ("+u.id+" - "+u.role+")";
+  document.getElementById('congTitle').innerText = CONG_NAME;
+  updateSecDisplay(); fillFormForPublisher(); fillWeekSelect(); fillPublisherSelects();
+  if(document.getElementById('dialName')) document.getElementById('dialName').value = u.name;
+  showTab('home'); showDash('cleaning'); renderAll(); renderUsers(); checkCleaningNotify();
+};
+window.buildMonths = function(months){
+  let body = document.getElementById('monthsBody'); if(!body) return;
+  let mi = getCurrentMonthIndex(); let isPub = !isLeader();
+  body.innerHTML = MONTHS.map(function(m,i){
+    let mm = (months && months[i]) || {shared:false, studies:0, aux:false, hours:0, credit:0, remarks:""};
+    let dis = (isPub && i!==mi) ? 'disabled' : '';
+    return '<tr><td>'+m+(i===mi?' <b>← Report Now</b>':'')+'</td>'
+    + '<td><input type="checkbox" id="mShared'+i+'" '+(mm.shared?'checked':'')+' '+dis+' style="width:auto"></td>'
+    + '<td><input type="number" id="mStud'+i+'" value="'+(mm.studies||0)+'" '+dis+'></td>'
+    + '<td><input type="checkbox" id="mAux'+i+'" '+(mm.aux?'checked':'')+' '+dis+' style="width:auto"></td>'
+    + '<td><input type="number" id="mHours'+i+'" value="'+(mm.hours||0)+'" '+dis+'></td>'
+    + '<td><input type="number" id="mCredit'+i+'" value="'+(mm.credit||0)+'" '+dis+'></td>'
+    + '<td><input id="mRem'+i+'" value="'+(mm.remarks||'')+'" '+dis+'></td></tr>';
+  }).join('');
+  document.getElementById('totHours').innerText = months ? months.reduce(function(a,x){return a+(+x.hours||0);},0) : 0;
+  document.getElementById('totStudies').innerText = months ? months.reduce(function(a,x){return a+(+x.studies||0);},0) : 0;
+  let table = body.closest('table');
+  if(table){ let hr = table.querySelector('tr'); if(hr && !hr.innerHTML.includes('>Cr<')){ let th = document.createElement('th'); th.innerText='Cr'; hr.insertBefore(th, hr.querySelectorAll('th')[5]); } }
+};
+window.saveRecord = function(){
+  let name = document.getElementById('fName').value.trim();
+  let id = document.getElementById('fId').value.trim().toUpperCase();
+  if(!name || !id){ alert('Name + ID required'); return; }
+  if(!isLeader()) id = currentUser.id;
+  let existing = publishers.find(function(x){ return x.id===id; });
+  let mi = getCurrentMonthIndex();
+  if(existing && !isLeader()){ let s = existing.months && existing.months[mi] ? existing.months[mi]._savedAt||0 : 0; if(s && (Date.now()-s)>LOCK_MS){ alert('Locked'); return; } }
+  let months = MONTHS.map(function(m,i){
+    let old = existing && existing.months && existing.months[i] ? existing.months[i] : null;
+    let oldSaved = old ? old._savedAt||0 : 0;
+    let hasData = document.getElementById('mShared'+i).checked || (+document.getElementById('mHours'+i).value||0)>0 || (+document.getElementById('mStud'+i).value||0)>0;
+    let newSaved = oldSaved; if(hasData && !oldSaved) newSaved = Date.now(); if(isLeader() && hasData) newSaved = Date.now();
+    if(!isLeader() && existing && i!==mi && old) return Object.assign({}, old);
+    return {month:m, shared:document.getElementById('mShared'+i).checked, studies:+document.getElementById('mStud'+i).value||0, aux:document.getElementById('mAux'+i).checked, hours:+document.getElementById('mHours'+i).value||0, credit:+document.getElementById('mCredit'+i).value||0, remarks:document.getElementById('mRem'+i).value, _savedAt:newSaved};
+  });
+  let rec = null;
+  if(!isLeader() && existing) rec = Object.assign({}, existing, {months:months, pic:existing.pic, totalHours:months.reduce(function(a,x){return a+x.hours;},0), totalStudies:months.reduce(function(a,x){return a+x.studies;},0)});
+  else rec = {id:id, name:name, dob:document.getElementById('fDob').value, bap:document.getElementById('fBap').value, sex:document.getElementById('fSex').value, hope:document.getElementById('fHope').value, appoint:document.getElementById('fAppoint').value, pioneer:document.getElementById('fPioneer').value, group:document.getElementById('fGroup').value, year:document.getElementById('fYear').value, months:months, pic:currentPic, totalHours:months.reduce(function(a,x){return a+x.hours;},0), totalStudies:months.reduce(function(a,x){return a+x.studies;},0)};
+  if(existing) Object.assign(existing, normalizePublisher(rec)); else publishers.push(normalizePublisher(rec));
+  renderS21(); renderGroups(); saveCloudFast(); alert('Saved & Synced! - '+MONTHS[mi]+' report'); showTab('s21');
+};
+window.stopTimer = async function(){
+  if(timerSecs===0){ alert('Timer is 0 - Start first'); return; }
+  clearInterval(timerInt); timerRunning=false;
+  let hoursRounded = Math.round((timerSecs/3600)*100)/100;
+  let calIdx = getCalendarMonthIndex();
+  if(!confirm('Save '+hoursRounded+' hours to '+MONTHS[calIdx]+' (Live Today)?')) return;
+  let me = publishers.find(function(p){ return p.id===currentUser.id; });
+  if(!me){ alert('No S-21 found. Create your record first.'); return; }
+  if(!me.months[calIdx]) me.months[calIdx]={month:MONTHS[calIdx], shared:true, studies:0, aux:false, hours:0, credit:0, remarks:"", _savedAt:0};
+  me.months[calIdx].hours = Number(me.months[calIdx].hours||0)+hoursRounded;
+  me.months[calIdx].shared=true; if(!me.months[calIdx]._savedAt) me.months[calIdx]._savedAt=Date.now();
+  me = normalizePublisher(me); await saveCloud(); timerSecs=0; localStorage.setItem(LK('timer_secs'),'0'); updateTimerDisplay();
+  document.getElementById('timerStartBtn').innerText='▶ Start Ministry';
+  document.getElementById('timerMsg').innerText='Saved! '+hoursRounded+' hours added to '+MONTHS[calIdx]+'. Total: '+me.months[calIdx].hours;
+  alert('Saved! '+hoursRounded+' hours added to '+MONTHS[calIdx]); renderS21();
+};
+window.renderActivity = function(){
+  let cal = document.getElementById('actCalendar'); if(!cal) return;
+  let monthNames=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  document.getElementById('actMonthLabel').innerText = monthNames[actMonth]+' '+actYear+' Totals';
+  let daysInMonth = new Date(actYear, actMonth+1, 0).getDate();
+  let html = '<div class="small">Mon</div><div class="small">Tue</div><div class="small">Wed</div><div class="small">Thu</div><div class="small">Fri</div><div class="small">Sat</div><div class="small">Sun</div>';
+  let totH=0, totB=0, totC=0;
+  for(let d=1; d<=daysInMonth; d++){
+    let key = actYear+'-'+String(actMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    let v = activity[key] || {hours:0, bs:0, credit:0};
+    totH+=+v.hours||0; totB+=+v.bs||0; totC+=+v.credit||0;
+    let has = (+v.hours||0)>0 ? 'background:#dcfce7;border:2px solid #16a34a' : 'background:#fff';
+    html += '<div onclick="openActDay(\''+key+'\')" style="'+has+';padding:10px 2px;text-align:center;border-radius:10px;cursor:pointer"><b>'+d+'</b><br><span class="small">'+(v.hours?+v.hours+'h':'')+'</span></div>';
+  }
+  cal.innerHTML = html;
+  document.getElementById('actTotalHours').innerText = totH;
+  document.getElementById('actTotalBS').innerText = totB;
+  document.getElementById('actTotalCredit').innerText = totC;
+  let hist = document.getElementById('actHistory');
+  if(hist){
+    let byMonth = {};
+    Object.keys(activity).forEach(function(k){ let m = k.slice(0,7); if(!byMonth[m]) byMonth[m]={h:0,b:0,c:0}; byMonth[m].h+=+activity[k].hours||0; byMonth[m].b+=+activity[k].bs||0; byMonth[m].c+=+activity[k].credit||0; });
+    hist.innerHTML = Object.keys(byMonth).map(function(m){ return '<div class="card">'+m+' - Hours: '+byMonth[m].h+' - BS: '+byMonth[m].b+' - Credit: '+byMonth[m].c+'</div>'; }).join('') || '<p class="small">No history yet</p>';
+  }
+};
+window.saveFixCongName = function(){
+  let v = document.getElementById('fixCongNameInput').value.trim(); if(!v){ alert('Type name'); return; }
+  CONG_NAME = v;
+  localStorage.setItem('pub_cong', JSON.stringify({code:CONG_CODE, name:CONG_NAME}));
+  localStorage.setItem('FIXED_CONG_NAME', v);
+  document.getElementById('congTitle').innerText = CONG_NAME;
+  saveCloudFast().then(function(){ alert('Saved! Top now shows: '+CONG_NAME); });
+};
+let _origShowTabFinal = window.showTab;
+window.showTab = function(t){
+  _origShowTabFinal(t);
+  if(t==='users') renderUsers();
+  if(t==='settings' && !document.getElementById('fixCongNameInput')){
+    let el = document.getElementById('tab-settings');
+    if(el){ let div = document.createElement('div'); div.className='card'; div.style.background='#fef9c3';
+      div.innerHTML = '<b>🏛️ Fix Congregation Name</b><br><label>Congregation Name</label><input id="fixCongNameInput" value="'+(CONG_NAME!==CONG_CODE?CONG_NAME:'')+'" placeholder="e.g. Chipunka"><button class="btn-green" onclick="saveFixCongName()">Save Congregation Name</button>';
+      el.insertBefore(div, el.firstChild);
+    }
+  }
+  if(t==='users' && !document.getElementById('btnNewPublisher')){
+    let el = document.getElementById('tab-users');
+    if(el){ let b = document.createElement('button'); b.id='btnNewPublisher'; b.className='btn-green'; b.style.width='100%'; b.style.marginTop='8px'; b.innerText='➕ Create New Publisher - Login + S-21'; b.onclick = createNewPublisher; el.insertBefore(b, document.getElementById('usersList')); }
+  }
+  if(t==='add'){ let mb = document.getElementById('monthsBody'); if(mb && mb.innerHTML.trim()==='') buildMonths(null); }
+  if(t==='home') setTimeout(function(){ if(typeof renderVideoReportCard==='function') renderVideoReportCard(); }, 300);
+};
+</script>
 </body></html>
