@@ -867,4 +867,131 @@ window.showTab = function(t){
 };
 setTimeout(renderVideoReportCard, 1000);
 </script>
+<script>
+window.getCurrentMonthIndex = function(){
+  let now = new Date();
+  let prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return (prev.getMonth() + 4) % 12;
+};
+try{ getCurrentMonthIndex = window.getCurrentMonthIndex; }catch(e){}
+
+let _bM = window.buildMonths;
+window.buildMonths = function(months){
+  _bM(months);
+  let head = document.querySelector('#monthsBody');
+  if(head){
+    head.innerHTML = head.innerHTML.replace(/← Current/g, '← Report Now');
+  }
+  let table = document.querySelector('#monthsBody');
+  if(table){
+    let theadRow = table.closest('table') ? table.closest('table').querySelector('thead tr') : null;
+    if(theadRow && !theadRow.querySelector('.crHead')){
+      let th = document.createElement('th');
+      th.className = 'crHead';
+      th.innerText = 'Cr';
+      theadRow.appendChild(th);
+    }
+    document.querySelectorAll('#monthsBody tr').forEach((tr,i)=>{
+      let old = tr.querySelector('.creditInput');
+      if(old){
+        let parent = old.parentElement;
+        if(parent) parent.innerHTML = parent.innerHTML.replace(/<br>.*Cr:.*/s, '');
+        if(parent) parent.innerHTML = parent.innerHTML.replace(/Cr:\s*<input[^>]*>/, '');
+      }
+      let inputs = tr.querySelectorAll('input');
+      inputs.forEach(inp=>{
+        if(inp.className && inp.className.indexOf('creditInput')>-1) inp.remove();
+      });
+      let studiesCell = tr.children[2];
+      if(studiesCell){
+        studiesCell.innerHTML = studiesCell.innerHTML.replace(/<br>[\s\S]*Cr:[\s\S]*/,'');
+        studiesCell.innerHTML = studiesCell.innerHTML.replace(/Cr:.*/,'');
+      }
+      if(!tr.querySelector('.crCell')){
+        let td = document.createElement('td');
+        td.className = 'crCell';
+        let v = (months && months[i] && months[i].credit) ? months[i].credit : 0;
+        td.innerHTML = '<input class="creditInput" type="number" step="0.1" value="'+v+'" style="width:60px">';
+        tr.appendChild(td);
+      }
+    });
+  }
+};
+
+let _sR = window.saveRecord;
+window.saveRecord = function(){
+  let credits = [];
+  document.querySelectorAll('.creditInput').forEach(inp=>credits.push(Number(inp.value||0)));
+  _sR();
+  setTimeout(()=>{
+    let fidEl = document.getElementById('fId');
+    if(!fidEl) return;
+    let me = publishers.find(p=>p.id===fidEl.value);
+    if(me && credits.length){
+      credits.forEach((c,i)=>{ if(me.months[i]) me.months[i].credit = c; });
+      me = normalizePublisher(me); saveCloudFast();
+      setTimeout(()=>{ if(window.buildMonths) window.buildMonths(me.months); }, 300);
+    }
+  }, 600);
+};
+</script><script>
+window.renderVideoReportCard = function(){
+  if(!currentUser) return;
+  let me = publishers.find(p=>p.id===currentUser.id);
+  if(!me) return;
+  let now = new Date();
+  let calIdx = (now.getMonth()+4)%12;
+  let prev = new Date(now.getFullYear(), now.getMonth()-1, 1);
+  let repIdx = (prev.getMonth()+4)%12;
+  let cal = me.months[calIdx]||{hours:0, studies:0, credit:0};
+  let rep = me.months[repIdx]||{hours:0, studies:0, credit:0};
+  let submitted = rep._submitted ? '✅ Submitted' : 'Not yet submitted';
+  let el = document.getElementById('videoReportCard');
+  if(!el){
+    let home = document.getElementById('tab-home');
+    if(!home) return;
+    el = document.createElement('div');
+    el.id='videoReportCard';
+    el.style.cssText='display:flex;gap:10px;margin-bottom:10px';
+    home.insertBefore(el, home.firstChild.nextSibling);
+  }
+  el.innerHTML =
+  '<div style="flex:1;background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 4px #0002">'
+  +'<b>Report</b><span style="float:right;background:#5b21b6;color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer" onclick="showTab(\'activity\')">+</span><br>'
+  +'<b>'+MONTHS[calIdx]+'</b><br><span class="small">Hours &nbsp; Cr &nbsp; BS</span><br>'
+  +'<b>'+(cal.hours||0)+' &nbsp; '+(cal.credit||0)+' &nbsp; '+(cal.studies||0)+'</b><br>'
+  +'<span class="small">Live - Timer adds here</span></div>'
+  +'<div style="flex:1;background:#fef9c3;border-radius:14px;padding:12px;box-shadow:0 1px 4px #0002">'
+  +'<b>Upcoming</b><br><span class="small">None</span></div>';
+  let el2 = document.getElementById('videoSubmitCard');
+  if(!el2){
+    let home = document.getElementById('tab-home');
+    el2 = document.createElement('div');
+    el2.id='videoSubmitCard';
+    el2.style.cssText='background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 4px #0002';
+    home.insertBefore(el2, el.nextSibling);
+  }
+  el2.innerHTML = '<b>'+MONTHS[repIdx]+' Report</b> - '+submitted+'<br>'
+  +'<span class="small">Hours: '+(rep.hours||0)+' | Credit: '+(rep.credit||0)+' | BS: '+(rep.studies||0)+'</span><br>'
+  +'<button onclick="submitVideoReport()" style="width:100%;padding:10px;background:#5b21b6;color:#fff;border-radius:10px;font-weight:900;margin-top:8px">☁️ Submit '+MONTHS[repIdx]+' Report</button>';
+};
+window.submitVideoReport = function(){
+  let now = new Date();
+  let prev = new Date(now.getFullYear(), now.getMonth()-1, 1);
+  let repIdx = (prev.getMonth()+4)%12;
+  let me = publishers.find(p=>p.id===currentUser.id);
+  let rep = me.months[repIdx];
+  if(!rep || !rep.hours && !rep.shared){ if(!confirm('Your '+MONTHS[repIdx]+' report is 0 hours. Submit as No Report / Shared?')) return; }
+  if(!confirm('Submit '+MONTHS[repIdx]+' report?\nHours: '+(rep.hours||0)+'\nCredit: '+(rep.credit||0)+'\nStudies: '+(rep.studies||0))) return;
+  rep._submitted = true; rep._submittedAt = Date.now();
+  me = normalizePublisher(me);
+  saveCloud().then(()=>{
+    alert('✅ '+MONTHS[repIdx]+' Report Submitted to Secretary!');
+    renderVideoReportCard();
+    notifications.unshift({title:'📤 Report Submitted', msg:currentUser.name+' submitted '+MONTHS[repIdx]+' report: '+(rep.hours||0)+' hrs', type:'Report', date:new Date().toISOString().slice(0,10), by:currentUser.name});
+    setK('notifications', notifications); saveCloudFast();
+  });
+};
+setTimeout(renderVideoReportCard, 800);
+</script>
 </body></html>
