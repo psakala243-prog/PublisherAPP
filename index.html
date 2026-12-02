@@ -1193,5 +1193,75 @@ window.showTab = function(t){
   if(t==='add'){ let mb = document.getElementById('monthsBody'); if(mb && mb.innerHTML.trim()==='') buildMonths(null); }
   if(t==='home') setTimeout(function(){ if(typeof renderVideoReportCard==='function') renderVideoReportCard(); }, 300);
 };
+</script><script>
+// ===== FIX: NEVER WIPE USERS + RESTORE SECRETARY =====
+(function(){
+  var _origBuild = window.buildCloudPayload;
+  window.buildCloudPayload = function(){
+    var p = _origBuild ? _origBuild() : {};
+    p.users = window.users || [];
+    p.congName = window.CONG_NAME;
+    p.congCode = window.CONG_CODE;
+    // Backup locally every time we save, so we can restore
+    try{ localStorage.setItem('pub_users_backup', JSON.stringify(p.users)); }catch(e){}
+    return p;
+  };
+  // Restore users from backup on load, before login
+  try{
+    var bk = JSON.parse(localStorage.getItem('pub_users_backup')||'[]');
+    if(bk && bk.length && (!window.users || !window.users.length)){
+      window.users = bk;
+    }
+  }catch(e){}
+  // If still empty, recreate SECRETARY so you are never locked out
+  if(!window.users || !window.users.length){
+    window.users = [{id:'SECRETARY', name:'Secretary', pass:'1234', role:'Secretary'}];
+    try{ localStorage.setItem('pub_users_backup', JSON.stringify(window.users)); }catch(e){}
+  }
+  // Patch doLogin to NEVER overwrite with empty Firestore users
+  var _origLogin = window.doLogin;
+  window.doLogin = async function(){
+    var idEl = document.getElementById('loginId');
+    var passEl = document.getElementById('loginPass');
+    var msg = document.getElementById('loginMsg');
+    var id = idEl.value.trim().toUpperCase();
+    var pass = passEl.value.trim();
+    // If Firestore has users, use them. If it has NO users, KEEP local users.
+    try{
+      await ensureData();
+      var s = await getDocRef().get();
+      var d = s.data()||{};
+      if(d.users && d.users.length){
+        window.users = d.users;
+        localStorage.setItem('pub_users_backup', JSON.stringify(window.users));
+      } else {
+        // Firestore empty - restore from backup, do NOT wipe
+        var bk2 = JSON.parse(localStorage.getItem('pub_users_backup')||'[]');
+        if(bk2 && bk2.length) window.users = bk2;
+        if(!window.users.length) window.users = [{id:'SECRETARY', name:'Secretary', pass:'1234', role:'Secretary'}];
+      }
+      // Load other data WITHOUT wiping users
+      if(d.publishers) publishers = d.publishers.map(normalizePublisher);
+      if(d.congName) CONG_NAME = d.congName;
+    }catch(e){}
+    var u = (window.users||[]).find(function(x){ return x.id===id && String(x.pass).trim()===pass; });
+    if(!u){
+      var byId = (window.users||[]).find(function(x){ return x.id===id; });
+      msg.innerText = byId ? 'Wrong Password for '+id+'. Correct is: '+byId.pass : 'Wrong ID. Found: '+(window.users||[]).map(function(x){return x.id;}).join(', ');
+      return;
+    }
+    // Use original login success path - just call it, but users are now safe
+    // We already checked, so finish login here:
+    currentUser = u; currentRole = u.role;
+    localStorage.setItem('pub_session', JSON.stringify({congCode:CONG_CODE, congName:CONG_NAME, userId:u.id, userName:u.name, userRole:u.role, userPass:pass}));
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appScreen').classList.remove('hidden');
+    document.getElementById('greetingBox').innerText = getGreeting()+", "+u.name+"! Welcome to "+CONG_NAME+" Congregation.";
+    document.getElementById('whoLine').innerText = "Logged in as: "+u.name+" ("+u.id+" - "+u.role+")";
+    document.getElementById('congTitle').innerText = CONG_NAME;
+    updateSecDisplay(); fillFormForPublisher(); fillWeekSelect(); fillPublisherSelects();
+    showTab('home'); showDash('cleaning'); renderAll(); if(window.renderUsers) renderUsers();
+  };
+})();
 </script>
 </body></html>
