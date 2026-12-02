@@ -188,14 +188,14 @@ table input,table select{padding:6px;margin:0;font-size:13px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-const MONTHS=["September","October","November","December","January","February","March","April","May","June","July","August"];
+var MONTHS=["September","October","November","December","January","February","March","April","May","June","July","August"];
 const LOCK_MS=8*60*60*1000; const DIAL_NUMBER="0977399807";
 let CONG_CODE="",CONG_NAME="",currentUser=null,currentRole="",currentTab="home",currentDash="cleaning",currentTalkTab="local";
 let publishers=[],users=[],cleaning=[],s30={},talks=[],avFiles=[],cleanFiles=[],s30Files=[],talkFiles=[],assignments=[],notifications=[],devotionals=[],meetings={},territory={},events={},reminders={},carts=[],duties=[],eventsExtra=[];
 let SEC_CONTACT={phone:"0977399807",name:"Secretary"};
 let meetingsDirty=false,terrDirty=false,eventsDirty=false,currentPic="",tempCleanPeople=[],timerSecs=0,timerInt=null,timerRunning=false;
 let schedules=[],activity={},requestsList=[],awayList=[]; let actYear=new Date().getFullYear(); let actMonth=new Date().getMonth(); let actSelected='';
-const firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1",measurementId:"G-EJGZJWE211"};
+var firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1",measurementId:"G-EJGZJWE211"};
 try{firebase.initializeApp(firebaseConfig)}catch(e){} let db=null; try{db=firebase.firestore()}catch(e){}
 function getDocRef(){return db.collection("congregations").doc(CONG_CODE)}
 function LK(k){return (CONG_CODE||"NO")+"_"+k}
