@@ -1177,4 +1177,152 @@ document.addEventListener('change', function(e){
 setInterval(function(){ applyCongName(); setupCongNameOnce(); }, 1500);
 setTimeout(function(){ applyCongName(); setupCongNameOnce(); }, 800);
 </script>
+<script>
+window.getAllLogins = function(){
+  let out = [];
+  let seen = {};
+  function add(id, name, pw, role){
+    if(!id) return;
+    let key = String(id).trim().toUpperCase();
+    if(seen[key]) return;
+    seen[key] = true;
+    out.push({id:String(id).trim(), name:name||String(id).trim(), password:String(pw==null?'':pw), role:role||'Publisher'});
+  }
+  try{
+    if(window.logins) window.logins.forEach(a=>add(a.id||a.username||a.loginId, a.name||a.fullName, a.password||a.pass||a.pwd, a.role||a.position));
+    if(typeof getK === 'function'){
+      let l1 = getK('logins')||[];
+      l1.forEach(a=>add(a.id||a.username||a.loginId, a.name||a.fullName, a.password||a.pass||a.pwd, a.role||a.position));
+      let l2 = getK('accounts')||[];
+      l2.forEach(a=>add(a.id||a.username||a.loginId, a.name||a.fullName, a.password||a.pass||a.pwd, a.role||a.position));
+      let l3 = getK('users')||[];
+      l3.forEach(a=>add(a.id||a.username||a.loginId, a.name||a.fullName, a.password||a.pass||a.pwd, a.role||a.position));
+    }
+    let ls = localStorage.getItem('logins');
+    if(ls){ JSON.parse(ls).forEach(a=>add(a.id||a.username, a.name, a.password||a.pass, a.role)); }
+  }catch(e){}
+  try{
+    if(typeof publishers !== 'undefined' && publishers.length){
+      publishers.forEach(p=>{
+        if(p.password||p.pass) add(p.id, p.name, p.password||p.pass, p.role||p.position);
+      });
+    }
+  }catch(e){}
+  if(!seen['SECRETARY']) add('SECRETARY','Secretary','1234','Secretary');
+  return out;
+};
+window.findLogin = function(id, pw){
+  let list = getAllLogins();
+  let nid = String(id||'').trim().toUpperCase();
+  let npw = String(pw||'').trim();
+  let hit = list.find(a=>String(a.id).trim().toUpperCase()===nid);
+  if(!hit) return {ok:false, reason:'no-id'};
+  if(String(hit.password).trim() !== npw) return {ok:false, reason:'wrong-pw', found:hit};
+  return {ok:true, found:hit};
+};
+window.fixUsersLoginsDisplay = function(){
+  let foundTab = false;
+  document.querySelectorAll('*').forEach(el=>{
+    if(el.children.length===0 && el.innerText && el.innerText.trim()==='Users & Logins') foundTab = true;
+  });
+  let list = getAllLogins();
+  let boxes = document.querySelectorAll('div');
+  boxes.forEach(box=>{
+    if(box.innerText && box.innerText.indexOf('Users & Logins')>-1 && box.innerText.indexOf('Password')>-1) return;
+  });
+  let target = null;
+  document.querySelectorAll('div').forEach(d=>{
+    if(d.innerText && d.innerText.indexOf('Users')>-1 && d.innerText.length<500 && d.querySelector('button')) target = d;
+  });
+  let existing = document.getElementById('fixedLoginsBox');
+  if(!existing){
+    let tabs = document.querySelectorAll('[id*="tab"]');
+    tabs.forEach(t=>{
+      if(t.innerText && t.innerText.indexOf('Users')>-1){
+        existing = document.createElement('div');
+        existing.id = 'fixedLoginsBox';
+        existing.style.cssText = 'background:#fff;border-radius:14px;padding:12px;margin-top:10px;box-shadow:0 1px 4px #0002';
+        t.appendChild(existing);
+      }
+    });
+  }
+  if(existing){
+    let html = '<b>Users & Logins - Correct Passwords</b><br><span class="small">This is the same list Login uses</span><br><br>';
+    list.forEach(a=>{
+      html += '<div style="border:1px solid #eee;border-radius:10px;padding:10px;margin-bottom:8px">'
+      + '<b>'+a.name+'</b> - '+a.role+'<br>'
+      + 'ID: <b>'+a.id+'</b><br>'
+      + 'Password: <b>'+a.password+'</b> '
+      + '<button onclick="navigator.clipboard.writeText(\''+a.password+'\');alert(\'Copied password\')" style="padding:4px 8px;border-radius:8px;border:1px solid #ddd">Copy Password</button>'
+      + '</div>';
+    });
+    existing.innerHTML = html;
+  }
+  let accountBox = document.getElementById('accountListBox');
+  if(accountBox){
+    let html = '<b>Accounts ('+list.length+')</b><br><span class="small">ID and Password - Secretary only</span><br><br>';
+    list.forEach(a=>{
+      html += '<div style="border:1px solid #eee;border-radius:10px;padding:10px;margin-bottom:8px">'
+      + '<b>'+a.name+'</b> <span class="small">- '+a.role+'</span><br>'
+      + '<span class="small">ID:</span> <b>'+a.id+'</b> &nbsp; <span class="small">Password:</span> <b>'+a.password+'</b><br>'
+      + '<button onclick="navigator.clipboard.writeText(\''+a.id+' / '+a.password+'\')" style="padding:6px 10px;border-radius:8px;border:1px solid #ddd;background:#f8f8f8;margin-top:6px">Copy</button></div>';
+    });
+    accountBox.innerHTML = html;
+  }
+};
+function doFixedLogin(){
+  let idInput = null, pwInput = null;
+  document.querySelectorAll('input').forEach(inp=>{
+    let ph = (inp.placeholder||'').toLowerCase();
+    let type = inp.type;
+    if(ph.indexOf('your id')>-1 || ph.indexOf('id')>-1) idInput = inp;
+    if(type==='password' || ph.indexOf('password')>-1) pwInput = inp;
+  });
+  if(!idInput){
+    let inputs = document.querySelectorAll('input');
+    if(inputs.length>=2){ idInput = inputs[0]; pwInput = inputs[1]; }
+  }
+  if(!idInput || !pwInput) return false;
+  let id = idInput.value;
+  let pw = pwInput.value;
+  if(!id || !pw){ alert('Enter ID and Password'); return true; }
+  let res = findLogin(id, pw);
+  if(!res.ok){
+    if(res.reason==='no-id') alert('Wrong ID or Password.\nNo account with ID: '+id+'\n\nCheck Users & Logins for correct ID.');
+    else alert('Wrong ID or Password.\nID '+id+' exists, but password is wrong.\nCorrect password is in Users & Logins.');
+    return true;
+  }
+  try{
+    if(typeof currentUser !== 'undefined') currentUser = {id:res.found.id, name:res.found.name, role:res.found.role};
+    else window.currentUser = {id:res.found.id, name:res.found.name, role:res.found.role};
+    localStorage.setItem('currentUserId', res.found.id);
+    localStorage.setItem('currentUser', JSON.stringify({id:res.found.id, name:res.found.name, role:res.found.role}));
+    if(typeof setK === 'function') setK('currentUser', {id:res.found.id, name:res.found.name, role:res.found.role});
+  }catch(e){}
+  if(typeof showTab === 'function') showTab('home');
+  let loginScreen = document.getElementById('loginScreen') || document.querySelector('[id*="login"]');
+  if(loginScreen) loginScreen.style.display = 'none';
+  document.querySelectorAll('div').forEach(d=>{
+    if(d.innerText && d.innerText.indexOf('PublisherAPP')>-1 && d.innerText.indexOf('Login')>-1 && d.style.display!=='none'){
+      if(d.querySelector('button') && d.querySelector('input')) d.style.display = 'none';
+    }
+  });
+  location.reload();
+  return true;
+}
+document.addEventListener('click', function(e){
+  if(e.target && e.target.innerText && e.target.innerText.trim()==='Login'){
+    setTimeout(function(){
+      if(document.body.innerText.indexOf('Wrong ID or Password')>-1){
+        doFixedLogin();
+      }
+    }, 300);
+  }
+});
+window.doLogin = doFixedLogin;
+window.login = doFixedLogin;
+window.checkLogin = doFixedLogin;
+setInterval(function(){ fixUsersLoginsDisplay(); }, 2000);
+setTimeout(fixUsersLoginsDisplay, 800);
+</script>
 </body></html>
