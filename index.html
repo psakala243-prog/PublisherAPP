@@ -782,5 +782,89 @@ window.saveActDay = function(){
   // Activity is LIVE - Dec 1 activity -> December S-21
   _origSaveActDay10();
 };
+</script><script>
+window.renderVideoReportCard = function(){
+  if(!currentUser) return;
+  let me = publishers.find(p=>p.id===currentUser.id);
+  if(!me) return;
+  let calIdx = (new Date().getMonth()+4)%12;
+  let repIdx = getCurrentMonthIndex();
+  let cal = me.months[calIdx]||{hours:0, studies:0, credit:0};
+  let rep = me.months[repIdx]||{hours:0, studies:0, credit:0};
+  let submitted = rep._submitted ? '✅ Submitted' : 'Not yet submitted';
+  let el = document.getElementById('videoReportCard');
+  if(!el){
+    let home = document.getElementById('tab-home');
+    if(!home) return;
+    el = document.createElement('div');
+    el.id='videoReportCard';
+    el.style.cssText='display:flex;gap:10px;margin-bottom:10px';
+    home.insertBefore(el, home.firstChild.nextSibling);
+  }
+  el.innerHTML =
+  '<div style="flex:1;background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 4px #0002">'
+  +'<b>Report</b><span style="float:right;background:#5b21b6;color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer" onclick="showTab(\'activity\')">+</span><br>'
+  +'<b>'+MONTHS[calIdx]+'</b><br><span class="small">Hours &nbsp; Cr &nbsp; BS</span><br>'
+  +'<b>'+(cal.hours||0)+' &nbsp; '+(cal.credit||0)+' &nbsp; '+(cal.studies||0)+'</b><br>'
+  +'<span class="small">Live - Timer adds here</span></div>'
+  +'<div style="flex:1;background:#fef9c3;border-radius:14px;padding:12px;box-shadow:0 1px 4px #0002">'
+  +'<b>Upcoming</b><br><span class="small">None</span></div>';
+  let el2 = document.getElementById('videoSubmitCard');
+  if(!el2){
+    let home = document.getElementById('tab-home');
+    el2 = document.createElement('div');
+    el2.id='videoSubmitCard';
+    el2.style.cssText='background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 4px #0002';
+    home.insertBefore(el2, el.nextSibling);
+  }
+  el2.innerHTML = '<b>'+MONTHS[repIdx]+' Report</b> - '+submitted+'<br>'
+  +'<span class="small">Hours: '+(rep.hours||0)+' | Credit: '+(rep.credit||0)+' | BS: '+(rep.studies||0)+'</span><br>'
+  +'<button onclick="submitVideoReport()" style="width:100%;padding:10px;background:#5b21b6;color:#fff;border-radius:10px;font-weight:900;margin-top:8px">☁️ Submit '+MONTHS[repIdx]+' Report</button>';
+};
+window.submitVideoReport = function(){
+  let me = publishers.find(p=>p.id===currentUser.id);
+  let repIdx = getCurrentMonthIndex();
+  let rep = me.months[repIdx];
+  if(!rep || !rep.hours && !rep.shared){ if(!confirm('Your '+MONTHS[repIdx]+' report is 0 hours. Submit as No Report / Shared?')) return; }
+  if(!confirm('Submit '+MONTHS[repIdx]+' report?\nHours: '+(rep.hours||0)+'\nCredit: '+(rep.credit||0)+'\nStudies: '+(rep.studies||0)+'\n\nSecretary will see it as SUBMITTED.')) return;
+  rep._submitted = true; rep._submittedAt = Date.now();
+  me = normalizePublisher(me);
+  saveCloud().then(()=>{
+    alert('✅ '+MONTHS[repIdx]+' Report Submitted to Secretary!');
+    renderVideoReportCard();
+    notifications.unshift({title:'📤 Report Submitted', msg:currentUser.name+' submitted '+MONTHS[repIdx]+' report: '+(rep.hours||0)+' hrs', type:'Report', date:new Date().toISOString().slice(0,10), by:currentUser.name});
+    setK('notifications', notifications); saveCloudFast();
+  });
+};
+let _origBuildMonths11 = window.buildMonths;
+window.buildMonths = function(months){
+  _origBuildMonths11(months);
+  document.querySelectorAll('#monthsBody tr').forEach((tr,i)=>{
+    if(tr.querySelector('.creditInput')) return;
+    let hoursTd = tr.children[2];
+    if(hoursTd){
+      hoursTd.innerHTML += '<br><span class="small">Cr:</span> <input class="creditInput" id="mCredit'+i+'" type="number" step="0.1" value="'+(months&&months[i]&&months[i].credit?months[i].credit:0)+'" style="width:60px">';
+    }
+  });
+};
+let _origSaveRecord11 = window.saveRecord;
+window.saveRecord = function(){
+  let credits = [];
+  document.querySelectorAll('.creditInput').forEach(inp=>credits.push(Number(inp.value||0)));
+  _origSaveRecord11();
+  setTimeout(()=>{
+    let me = publishers.find(p=>p.id===document.getElementById('fId').value);
+    if(me && credits.length){
+      credits.forEach((c,i)=>{ if(me.months[i]) me.months[i].credit = c; });
+      me = normalizePublisher(me); saveCloudFast();
+    }
+  }, 500);
+};
+let _origShowTab11 = window.showTab;
+window.showTab = function(t){
+  _origShowTab11(t);
+  if(t==='home') setTimeout(renderVideoReportCard, 300);
+};
+setTimeout(renderVideoReportCard, 1000);
 </script>
 </body></html>
