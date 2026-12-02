@@ -1325,4 +1325,82 @@ window.checkLogin = doFixedLogin;
 setInterval(function(){ fixUsersLoginsDisplay(); }, 2000);
 setTimeout(fixUsersLoginsDisplay, 800);
 </script>
+<script>
+window.getVisibleLoginInputs = function(){
+  let all = Array.from(document.querySelectorAll('input'));
+  let vis = all.filter(inp=>{
+    if(inp.type === 'hidden') return false;
+    if(inp.offsetParent === null && inp.style.display !== 'block') return false;
+    if(getComputedStyle(inp).display === 'none') return false;
+    if(getComputedStyle(inp).visibility === 'hidden') return false;
+    let ph = (inp.placeholder||'').toLowerCase();
+    let id = (inp.id||'').toLowerCase();
+    if(ph.indexOf('congregation')>-1) return false;
+    if(id.indexOf('congreg')>-1) return false;
+    if(id.indexOf('congname')>-1) return false;
+    if(inp.id === 'congNameInput') return false;
+    return true;
+  });
+  return vis;
+};
+window.doFixedLogin2 = function(){
+  let vis = getVisibleLoginInputs();
+  let idInput = null, pwInput = null;
+  vis.forEach(inp=>{
+    if(inp.type === 'password') pwInput = inp;
+  });
+  if(pwInput){
+    let idx = vis.indexOf(pwInput);
+    if(idx > 0) idInput = vis[idx-1];
+    else if(vis.length >= 2) idInput = vis[0];
+  } else if(vis.length >= 2){
+    idInput = vis[vis.length-2];
+    pwInput = vis[vis.length-1];
+  }
+  if(!idInput || !pwInput) return false;
+  let id = idInput.value.trim();
+  let pw = pwInput.value.trim();
+  if(!id || !pw){ alert('Enter ID and Password - ID=['+id+'] PW length=['+pw.length+']'); return true; }
+  let list = [];
+  try{
+    if(typeof getAllLogins === 'function') list = getAllLogins();
+    else if(window.logins) list = window.logins;
+  }catch(e){}
+  let nid = id.toUpperCase();
+  let hit = list.find(a=>String(a.id||a.username||'').trim().toUpperCase()===nid);
+  if(!hit){
+    alert('No account with ID: '+id+'\n\nFound IDs: '+list.map(a=>a.id).join(', '));
+    return true;
+  }
+  let realPw = String(hit.password||hit.pass||hit.pwd||'').trim();
+  if(realPw !== pw){
+    alert('Wrong Password for '+id+'\n\nYou typed: '+pw+'\nCorrect is: '+realPw+'\n\nCheck Users & Logins');
+    return true;
+  }
+  try{
+    let user = {id:hit.id, name:hit.name||hit.id, role:hit.role||'Publisher'};
+    window.currentUser = user;
+    localStorage.setItem('currentUser', JSON.stringify(user));
+    localStorage.setItem('currentUserId', hit.id);
+    if(typeof setK === 'function') setK('currentUser', user);
+  }catch(e){}
+  let loginBox = null;
+  document.querySelectorAll('div').forEach(d=>{
+    if(d.innerText && d.innerText.indexOf('PublisherAPP')>-1 && d.querySelector('input')) loginBox = d;
+  });
+  if(loginBox) loginBox.style.display = 'none';
+  location.reload();
+  return true;
+};
+window.doLogin = window.doFixedLogin2;
+window.login = window.doFixedLogin2;
+window.checkLogin = window.doFixedLogin2;
+document.addEventListener('click', function(e){
+  if(e.target && e.target.tagName==='BUTTON' && e.target.innerText.trim()==='Login'){
+    e.stopPropagation();
+    e.preventDefault();
+    setTimeout(window.doFixedLogin2, 50);
+  }
+}, true);
+</script>
 </body></html>
