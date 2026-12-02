@@ -994,4 +994,187 @@ window.submitVideoReport = function(){
 };
 setTimeout(renderVideoReportCard, 800);
 </script>
+<script>
+window.renderAccountList = function(){
+  let btn = null;
+  document.querySelectorAll('button').forEach(b=>{
+    if(b.innerText && b.innerText.trim() === 'Create Account') btn = b;
+  });
+  if(!btn) return;
+  let list = [];
+  try{
+    if(window.logins && window.logins.length) list = window.logins;
+    else if(window.accounts && window.accounts.length) list = window.accounts;
+    else if(typeof getK === 'function'){
+      list = getK('logins') || getK('accounts') || getK('users') || [];
+    }
+  }catch(e){}
+  if(!list.length && typeof publishers !== 'undefined' && publishers.length){
+    list = publishers.filter(p=>p.password || p.pass).map(p=>({id:p.id, name:p.name, password:p.password||p.pass, role:p.role||p.position||'Publisher'}));
+  }
+  if(!list.length && typeof publishers !== 'undefined' && publishers.length){
+    list = publishers.map(p=>({id:p.id, name:p.name, password:p.password||p.pass||'---', role:p.role||'Publisher'}));
+  }
+  let box = document.getElementById('accountListBox');
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'accountListBox';
+    box.style.cssText = 'margin-top:14px;background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 4px #0002';
+    btn.parentElement.appendChild(box);
+  }
+  let html = '<b>Accounts ('+list.length+')</b><br><span class="small">ID and Password - Secretary only</span><br><br>';
+  if(!list.length){
+    html += '<span class="small">No accounts yet.</span>';
+  } else {
+    list.forEach((a,i)=>{
+      let id = a.id || a.username || a.loginId || '';
+      let name = a.name || a.fullName || '';
+      let pw = a.password || a.pass || a.pwd || '---';
+      let role = a.role || a.position || 'Publisher';
+      html += '<div style="border:1px solid #eee;border-radius:10px;padding:10px;margin-bottom:8px">'
+      + '<b>'+name+'</b> <span class="small">- '+role+'</span><br>'
+      + '<span class="small">ID:</span> <b>'+id+'</b> &nbsp; <span class="small">Password:</span> <b>'+pw+'</b><br>'
+      + '<button onclick="navigator.clipboard.writeText(\''+id+' / '+pw+'\');alert(\'Copied: '+id+'\')" style="padding:6px 10px;border-radius:8px;border:1px solid #ddd;background:#f8f8f8;margin-top:6px">Copy</button>'
+      + ' <button onclick="deleteAccountItem('+i+')" style="padding:6px 10px;border-radius:8px;border:1px solid #fca5a5;background:#fee2e2;color:#b91c1c;margin-top:6px">Delete</button>'
+      + '</div>';
+    });
+  }
+  box.innerHTML = html;
+};
+window.deleteAccountItem = function(i){
+  if(!confirm('Delete this account?')) return;
+  try{
+    let list = window.logins || getK('logins') || [];
+    let removed = list.splice(i,1)[0];
+    if(window.logins) window.logins = list;
+    if(typeof setK === 'function') setK('logins', list);
+    if(typeof saveCloudFast === 'function') saveCloudFast();
+    if(typeof saveCloud === 'function') saveCloud();
+    alert('Deleted: ' + (removed ? (removed.name||removed.id) : ''));
+  }catch(e){}
+  renderAccountList();
+};
+let _oldCreate = window.createAccount;
+if(typeof _oldCreate === 'function'){
+  window.createAccount = function(){
+    let r = _oldCreate.apply(this, arguments);
+    setTimeout(renderAccountList, 800);
+    return r;
+  };
+}
+document.addEventListener('click', function(e){
+  if(e.target && e.target.innerText === 'Create Account'){
+    setTimeout(renderAccountList, 1000);
+  }
+});
+setInterval(renderAccountList, 2000);
+setTimeout(renderAccountList, 800);
+</script><script>
+window.getCongName = function(){
+  try{
+    let v = localStorage.getItem('congName');
+    if(v) return v;
+    if(typeof getK === 'function'){
+      v = getK('congName') || getK('congregationName') || getK('congregation');
+      if(v) return v;
+    }
+  }catch(e){}
+  return '';
+};
+window.saveCongName = function(name){
+  name = (name||'').trim();
+  if(!name) return;
+  try{
+    localStorage.setItem('congName', name);
+    if(typeof setK === 'function') setK('congName', name);
+    if(typeof setK === 'function') setK('congregationName', name);
+    if(typeof window.congName !== 'undefined') window.congName = name;
+    if(typeof window.congregationName !== 'undefined') window.congregationName = name;
+    if(typeof window.congregation !== 'undefined') window.congregation = name;
+  }catch(e){}
+  if(typeof saveCloudFast === 'function') saveCloudFast();
+};
+window.applyCongName = function(){
+  let saved = getCongName();
+  if(!saved) return;
+  document.querySelectorAll('input, select').forEach(el=>{
+    let ph = (el.placeholder||'').toLowerCase();
+    let lbl = (el.getAttribute('aria-label')||'').toLowerCase();
+    let id = (el.id||'').toLowerCase();
+    if(ph.indexOf('congregation')>-1 || lbl.indexOf('congregation')>-1 || id.indexOf('congregation')>-1 || id.indexOf('cong')>-1){
+      el.value = saved;
+      let wrap = el.closest('div');
+      let isLogin = document.body.innerText.indexOf('Create Login') === -1;
+      if(isLogin && wrap){
+        let parent = el.parentElement;
+        if(parent) parent.style.display = 'none';
+      }
+    }
+  });
+  document.querySelectorAll('label').forEach(l=>{
+    if(l.innerText.toLowerCase().indexOf('congregation')>-1){
+      let isLogin = document.body.innerText.indexOf('Create Login') === -1;
+      if(isLogin) l.style.display = 'none';
+    }
+  });
+  document.querySelectorAll('*').forEach(el=>{
+    if(el.children.length===0 && el.innerText && el.innerText.indexOf('Enter your congregation')>-1){
+      el.style.display = 'none';
+    }
+  });
+  let headers = document.querySelectorAll('h1,h2,h3,div,span');
+  headers.forEach(h=>{
+    if(h.children.length===0 && h.innerText && h.innerText.toLowerCase().indexOf('chipunka')>-1){
+      h.innerText = h.innerText.replace(/Chipunka/gi, saved);
+    }
+  });
+  if(typeof window.congName !== 'undefined') window.congName = saved;
+};
+window.setupCongNameOnce = function(){
+  let saved = getCongName();
+  let btn = null;
+  document.querySelectorAll('button').forEach(b=>{
+    if(b.innerText && b.innerText.trim() === 'Create Account') btn = b;
+  });
+  if(!btn) return;
+  if(document.getElementById('changeCongBox')) return;
+  let box = document.createElement('div');
+  box.id = 'changeCongBox';
+  box.style.cssText = 'margin-top:10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px';
+  let current = saved || 'Not set yet';
+  box.innerHTML = '<b>Congregation Name</b><br><span class="small">Set once by Secretary. Login will not ask again.</span><br>'
+    + '<b>'+current+'</b><br>'
+    + '<input id="congNameInput" placeholder="e.g. Chipunka" value="'+saved+'" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;margin-top:8px">'
+    + '<button onclick="saveCongName(document.getElementById(\'congNameInput\').value);alert(\'Congregation saved: \'+document.getElementById(\'congNameInput\').value);applyCongName();setupCongNameOnce();" style="width:100%;padding:10px;background:#166534;color:#fff;border-radius:10px;font-weight:900;margin-top:8px">Save Congregation Name</button>';
+  btn.parentElement.appendChild(box);
+  let oldInput = null;
+  document.querySelectorAll('input').forEach(inp=>{
+    if((inp.placeholder||'').toLowerCase().indexOf('congregation')>-1) oldInput = inp;
+  });
+  if(oldInput){
+    oldInput.addEventListener('change', function(){
+      if(this.value.trim()) saveCongName(this.value);
+    });
+  }
+};
+let _origLogin = window.doLogin;
+if(typeof _origLogin === 'function'){
+  window.doLogin = function(){
+    let congInput = null;
+    document.querySelectorAll('input').forEach(inp=>{
+      if((inp.placeholder||'').toLowerCase().indexOf('congregation')>-1) congInput = inp;
+    });
+    if(congInput && congInput.value.trim()) saveCongName(congInput.value);
+    return _origLogin.apply(this, arguments);
+  };
+}
+document.addEventListener('change', function(e){
+  if(e.target && e.target.tagName === 'INPUT'){
+    let ph = (e.target.placeholder||'').toLowerCase();
+    if(ph.indexOf('congregation')>-1 && e.target.value.trim()) saveCongName(e.target.value);
+  }
+});
+setInterval(function(){ applyCongName(); setupCongNameOnce(); }, 1500);
+setTimeout(function(){ applyCongName(); setupCongNameOnce(); }, 800);
+</script>
 </body></html>
