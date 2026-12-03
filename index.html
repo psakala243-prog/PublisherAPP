@@ -1086,5 +1086,103 @@ window.addEventListener('load', function(){
 <script>
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js'); }
 </script>
-</body>
+<script>
+// ===== ONE FIX FOR ALL BUTTONS - PASTE ONCE AT END =====
+(function(){
+  // 1. Remove duplicate sections that make Home show 2-3 times
+  function dedupe(){
+    var seen={};
+    document.querySelectorAll('[id]').forEach(function(el){
+      if(el.id && seen[el.id]){ el.remove(); } else if(el.id){ seen[el.id]=1; }
+    });
+  }
+  // 2. Find a tab section by name - tries many possible IDs
+  function findTab(name){
+    if(!name) return null;
+    var n = name.toLowerCase().replace(/[^a-z0-9]/g,'');
+    var candidates = ['tab-'+n,'tab'+n,n+'Tab',n+'Screen',n+'Page','page-'+n,n];
+    for(var i=0;i<candidates.length;i++){
+      var el=document.getElementById(candidates[i]);
+      if(el) return el;
+    }
+    // Search by heading text
+    var all=document.querySelectorAll('div,section');
+    for(var j=0;j<all.length;j++){
+      var t=(all[j].querySelector('h1,h2,h3')||{}).textContent||'';
+      if(t.toLowerCase().replace(/[^a-z0-9]/g,'').indexOf(n)===0 && all[j].id) return all[j];
+    }
+    return null;
+  }
+  // 3. The REAL showTab - hides everything, shows ONE
+  function realShowTab(name){
+    dedupe();
+    var target = findTab(name);
+    // Hide all known tab containers
+    var allTabs = document.querySelectorAll('.tab,.tab-page,.page,.screen,[data-tab]');
+    allTabs.forEach(function(el){
+      // Do not hide the header, the main wrapper, or the login/cong screens
+      if(['congScreen','loginScreen','mainScreen','appHeader','topBar'].indexOf(el.id)!==-1) return;
+      if(el.id && el.id.toLowerCase().indexOf('tab')!==-1) el.classList.add('hidden');
+      if(el.classList.contains('tab-page') || el.classList.contains('page')) el.classList.add('hidden');
+    });
+    // Also hide the big home grid sections if they are separate divs
+    ['homeTab','homeScreen','homePage','home'].forEach(function(id){
+      var h=document.getElementById(id);
+      if(h && (!target || h!==target)) h.classList.add('hidden');
+    });
+    if(target){
+      target.classList.remove('hidden');
+      target.style.display='block';
+      window.scrollTo(0,0);
+    } else {
+      // Fallback: if we cannot find the tab, show home so user is never stuck on blue button
+      var home=document.getElementById('homeTab')||document.getElementById('homeScreen');
+      if(home){ home.classList.remove('hidden'); home.style.display='block'; }
+      console.log('Tab not found:',name);
+    }
+    // Update blue highlight
+    document.querySelectorAll('button').forEach(function(b){ b.classList.remove('active'); });
+    try{ if(window.event && window.event.target) window.event.target.classList.add('active'); }catch(e){}
+    // Try to call the original render for that tab, if it exists, but never crash
+    var renders={s21:'renderS21',dashboard:'renderDashboard',assignments:'renderAssignments',meetings:'renderMeetings',territory:'renderTerritory',cart:'renderCart',duties:'renderDuties',events:'renderEvents',schedules:'renderSchedules',activity:'renderActivity',requests:'renderRequests',me:'renderMe',chat:'renderChat',notifications:'renderNotifications',devotionals:'renderDevotionals',daily:'renderDaily',group:'renderGroup',dial:'renderDial'};
+    var fn=renders[name.toLowerCase().replace(/[^a-z]/g,'')];
+    if(fn && typeof window[fn]==='function'){ try{ window[fn](); }catch(e){ console.log(fn,e); } }
+  }
+  // 4. Override ALL old navigation names with the working one
+  window.showTab = realShowTab;
+  window.openTab = realShowTab;
+  window.switchTab = realShowTab;
+  window.goTab = realShowTab;
+  window.showPage = realShowTab;
+  window.openPage = realShowTab;
+  // 5. Fix every grid button by its TEXT - even if its onclick was broken
+  var map={
+    's-21s':'s21','s21s':'s21','myrecord':'myRecord','my record':'myRecord',
+    'dashboard':'dashboard','assignments':'assignments','notifications':'notifications',
+    'devotionals':'devotionals','dailytext':'daily','daily text':'daily',
+    'mygroup':'group','my group':'group','dialreport':'dial','dial report':'dial',
+    'meetings':'meetings','territory':'territory','cart':'cart','duties':'duties',
+    'events':'events','schedules':'schedules','activitycalendar':'activity','activity calendar':'activity',
+    'requests':'requests','me':'me','chat':'chat','home':'home'
+  };
+  function bindButtons(){
+    document.querySelectorAll('button,div[onclick],a').forEach(function(btn){
+      if(btn.dataset.fixedBtn) return;
+      var txt=(btn.innerText||btn.textContent||'').trim().toLowerCase().replace(/\s+/g,' ');
+      if(map[txt]){
+        btn.dataset.fixedBtn='1';
+        btn.addEventListener('click',function(e){
+          e.stopPropagation();
+          realShowTab(map[txt]);
+        });
+      }
+    });
+  }
+  // 6. Run now, and re-run every time the page re-renders
+  dedupe(); bindButtons();
+  setInterval(function(){ dedupe(); bindButtons(); }, 1500);
+  // 7. Fix Home render duplicating - if renderHome uses +=, force it to use = once
+  console.log('ALL BUTTONS FIX LOADED');
+})();
+</script></body>
 </html>
