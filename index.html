@@ -11,7 +11,50 @@
 .nav-menu, .dropdown, .side-menu{
   max-height:75vh !important;
   overflow-y:auto !important;
-}</style></head>
+}
+/* FIX 1 - TOP PILLS SMALL, 3+3 IN 2 ROWS */
+.top-nav, .quick-nav, .nav-pills, .home-nav{
+  display:flex !important; flex-wrap:wrap !important; gap:6px !important; justify-content:center !important;
+}
+.top-nav button, .quick-nav button, .nav-pills button, .home-nav button,
+button[onclick*="showTab('home')"], button[onclick*="showTab('report')"]{
+  font-size:12px !important; padding:6px 8px !important; margin:0 !important;
+  flex:1 1 30% !important; max-width:32% !important; white-space:nowrap !important;
+}
+
+/* FIX 2 - SIDE MENU MUST SCROLL - cover all possible names */
+#menu, .menu, #sideMenu, .side-menu, #drawer, .drawer, #sidebar, .sidebar,
+div[class*="menu"], div[class*="drawer"], div[class*="sidebar"]{
+  max-height:85vh !important; height:85vh !important;
+  overflow-y:auto !important; overflow-x:hidden !important;
+  -webkit-overflow-scrolling:touch !important;
+  touch-action:pan-y !important;
+  top:0 !important; bottom:auto !important;
+}
+body{ overflow:auto !important; }
+
+/* FIX 3 - SHORTEN MENU - Hide 4 that are already on Home, keep Home */
+.menu button[onclick*="dashboard"], .side-menu button[onclick*="dashboard"],
+#menu button[onclick*="dashboard"], div[class*="menu"] button[onclick*="dashboard"],
+.menu a[href*="dashboard"], .side-menu a[href*="dashboard"]{ display:none !important; }
+
+.menu button[onclick*="report"], .side-menu button[onclick*="report"],
+#menu button[onclick*="report"], div[class*="menu"] button[onclick*="report"]{ display:none !important; }
+
+.menu button[onclick*="publisher"], .side-menu button[onclick*="publisher"],
+#menu button[onclick*="publisher"], div[class*="menu"] button[onclick*="publisher"]{ display:none !important; }
+
+.menu button[onclick*="program"], .side-menu button[onclick*="program"],
+#menu button[onclick*="program"], div[class*="menu"] button[onclick*="program"]{ display:none !important; }
+/* MENU BUTTON - HIDE ON GATE / LOGIN, SHOW ONLY INSIDE */
+#menuBtn, .menu-btn, button[onclick*="toggleMenu"], button[onclick*="openMenu"]{
+  display:none !important;
+}
+body.logged-in #menuBtn, body.logged-in .menu-btn,
+body.logged-in button[onclick*="toggleMenu"], body.logged-in button[onclick*="openMenu"]{
+  display:block !important;
+}
+</style></head>
 <body>
 <header><h2 id="congTitle">🏛️ PublisherAPP</h2><p id="whoLine" style="font-size:12px"></p><button onclick="toggleDotMenu()" style="background:#fff;color:#111;float:right;margin-top:-28px">⋮ Menu <span id="dotNotifCount"></span></button></header>
 <div id="dotMenu" class="hidden"><button onclick="showTab('home')">🏠 Home</button><button onclick="showTab('add')">📝 My Report / S-21</button><button onclick="showTab('s21')">📚 Publishers - S-21</button><button onclick="showTab('dashboard')">📊 Dashboard</button><button onclick="showTab('assign')">📌 Assignments</button><button onclick="showTab('duties')">🧹 Duties</button><button onclick="showTab('carts')">🛒 Carts</button><button onclick="showTab('schedules')">📅 Meeting Programs</button><button onclick="showTab('territory')">🗺️ Territory</button><button onclick="showTab('meetings')">🏛️ Meetings / Attendance</button><button onclick="showTab('events')">🎉 Events</button><button onclick="showTab('notif')">🔔 Notifications <span id="bellBadge"></span></button><button onclick="showTab('devotion')">📖 Devotion</button><button onclick="showTab('dial')">📞 Dial / SMS Report</button><button onclick="showTab('daily')">🌅 Daily Text</button><button onclick="showTab('donate')">💰 Donations</button><button onclick="showTab('gallery')">🖼️ Gallery</button><button onclick="showTab('groups')">👥 Groups</button><button onclick="showTab('activity')">⏱️ Field Service Activity</button><button onclick="showTab('requests')">📩 Requests</button><button onclick="showTab('me')">👤 Me</button><button onclick="showTab('users')">🔐 Users / Logins</button><button onclick="showTab('reminders')">⏰ Reminders</button><button onclick="showTab('settings')">⚙️ Settings</button><button onclick="logout()" class="btn-red">🚪 Logout</button></div>
@@ -286,6 +329,24 @@ if(window.renderAssignments){
   let oldRA = window.renderAssignments;
   window.renderAssignments = function(){ oldRA(); window.renderMyWeek(); };
 }
+// SHOW MENU BUTTON ONLY AFTER LOGIN
+let oldDoLogin2 = window.doLogin;
+if(oldDoLogin2){
+  window.doLogin = function(){
+    let r = oldDoLogin2.apply(this, arguments);
+    document.body.classList.add('logged-in');
+    return r;
+  };
+}
+// Hide again on logout
+let oldLogout2 = window.doLogout || window.logout;
+if(oldLogout2){
+  let fn = oldLogout2;
+  window.doLogout = function(){ document.body.classList.remove('logged-in'); return fn.apply(this, arguments); };
+  window.logout = window.doLogout;
+}
+// If already logged in, show it
+if(window.currentUser){ document.body.classList.add('logged-in'); }
 </script>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js')}
