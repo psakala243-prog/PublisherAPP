@@ -285,7 +285,8 @@ let oldRenderMyWeekCaller = window.renderMyWeek;
 if(window.renderAssignments){
   let oldRA = window.renderAssignments;
   window.renderAssignments = function(){ oldRA(); window.renderMyWeek(); };
-}</script>
+}
+</script>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js')}
 </script>
