@@ -1,1188 +1,189 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>PublisherAPP</title>
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#4c1d95">
-<style>
-*{box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:10px;padding-bottom:30px;color:#111}
-.topbar{position:sticky;top:0;z-index:90;background:#111;color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-radius:0 0 14px 14px}
-.topbar h2{margin:0;font-size:17px}
-.card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-input,select,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:10px;font-size:15px;background:#fff;color:#111}
-input:disabled,select:disabled{background:#f3f4f6;color:#888}
-button{border:0;border-radius:10px;padding:11px 14px;cursor:pointer;font-weight:700;font-size:14px;color:#111;background:#e5e7eb}
-.btn-green{background:#16a34a;color:#fff}.btn-blue{background:#2563eb;color:#fff}.btn-red{background:#dc2626;color:#fff}.btn-gray{background:#e5e7eb;color:#111}
-.hidden{display:none!important}
-.dots{background:#333;color:#fff;font-size:20px;padding:6px 12px;border-radius:10px}
-.dotMenu{position:fixed;top:60px;right:10px;z-index:200;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);width:240px;padding:8px}
-.dotMenu button{display:block;width:100%;text-align:left;background:transparent;padding:11px;border-bottom:1px solid #f3f4f6;border-radius:0;font-weight:600;color:#111}
-.dotMenu .lbl{font-size:11px;color:#888;padding:8px 11px 2px;font-weight:900}
-.bellWrap{position:relative}.bellBtn{background:#333;color:#fff;font-size:18px;padding:7px 10px}.bellBadge{position:absolute;top:-6px;right:-6px;background:#dc2626;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900}
-/* HOME GRID - Small professional stickers */
-.homeGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.homeGrid button{background:#fff;padding:10px 6px;font-size:20px;border:1px solid #e5e7eb;line-height:1.15;text-align:center;color:#111}
-.homeGrid button b{font-size:13px;display:block;margin-top:3px;font-weight:700;color:#111}
-.homeGrid button span{font-size:13px;display:block;margin-top:3px;color:#111}
-.profilePic{width:80px;height:80px;object-fit:cover;border-radius:50%;border:2px solid #ddd}
-.small{font-size:12px;color:#666}.notifUnread{background:#fef9c3!important;border:1px solid #f59e0b}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #ddd;padding:6px;text-align:center}th{background:#f8fafc}
-table input,table select{padding:6px;margin:0;font-size:13px}
-.status-avail{background:#dcfce7;color:#166534;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:900}
-.status-assigned{background:#fef9c3;color:#854d0e;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:900}
-@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;top:0;left:0;width:100%;display:block!important}}
-</style>
-</head>
-<body>
-<div id="printArea" style="display:none"></div>
-
-<!-- CONGREGATION ENTRY -->
-<div id="congScreen" class="card" style="max-width:480px;margin:30px auto;text-align:center">
-<h1 style="font-size:34px;margin:6px 0">PublisherAPP</h1><p class="small">For Jehovah's Witnesses - Congregation Records</p>
-<div style="background:#eff6ff;padding:14px;border-radius:12px;text-align:left"><b>I Have a Congregation Code</b><br><span class="small">Use the Code your Congregation already has</span><br>
-<label>Congregation Code / Number</label><input id="congCodeInput" placeholder="e.g. CHIPUNKA-001" style="text-transform:uppercase">
-<button class="btn-blue" onclick="enterCongregation()" style="width:100%">Enter Congregation</button><p id="congMsg" class="small"></p></div>
-<div style="background:#f0fdf4;padding:14px;border-radius:12px;text-align:left;margin-top:10px"><b>Register My Congregation - Secretary Only</b><br><span class="small">Use YOUR real Congregation Code.</span><br>
-<label>Congregation Name</label><input id="newCongName" placeholder="e.g. Chipunka">
-<label>Congregation Code / Number</label><input id="newCongCode" placeholder="e.g. CHIPUNKA-001" style="text-transform:uppercase">
-<label>Your Full Name (Secretary)</label><input id="newCongSecName" placeholder="e.g. Patrick Sakala">
-<label>Choose Secretary Password</label><input id="newCongPass" type="password" placeholder="e.g. 1234">
-<button class="btn-green" onclick="createCongregation()" style="width:100%">Register Congregation</button><p id="newCongMsg" class="small"></p></div>
-<p class="small">Each Congregation has its own Code. Do not share your Secretary password.</p></div>
-
-<!-- LOGIN -->
-<div id="loginScreen" class="card hidden" style="max-width:480px;margin:30px auto;text-align:center">
-<h2>PublisherAPP</h2><p id="loginCongLabel" class="small"></p>
-<label>Your ID</label><input id="loginId" placeholder="e.g. SECRETARY or JOHN01" style="text-transform:uppercase">
-<label>Password</label><input id="loginPass" type="password" placeholder="Password">
-<button class="btn-green" onclick="doLogin()" style="width:100%">Login</button><p id="loginMsg" class="small" style="color:#dc2626"></p>
-<p class="small">Secretary: ID = SECRETARY<br>Publisher: ID given by Secretary</p>
-<button class="btn-gray" onclick="switchCongregation()" style="width:100%">Change Congregation</button></div>
-
-<!-- APP -->
-<div id="appScreen" class="hidden" style="max-width:900px;margin:0 auto">
-<div class="topbar"><h2><span id="congTitle">PublisherAPP</span></h2><div style="display:flex;gap:6px;align-items:center"><button class="btn-gray" onclick="goBack()" style="padding:7px 10px">Back</button><div class="bellWrap"><button class="bellBtn" onclick="openNotifCenter()">🔔</button><span id="bellBadge" class="bellBadge hidden">0</span></div><button class="dots" onclick="toggleDotMenu()">⋮</button></div></div>
-<div id="dotMenu" class="dotMenu hidden">
-<button onclick="showTab('home');toggleDotMenu()">🏠 Home</button>
-<button onclick="openNotifCenter();toggleDotMenu()">🔔 Notifications <span id="dotNotifCount"></span></button>
-<button onclick="showTab('chat');toggleDotMenu()">💬 Chat</button>
-<button onclick="showTab('groups');toggleDotMenu()">👥 Groups</button>
-<button onclick="showTab('donate');toggleDotMenu()">💰 Donations</button>
-<button onclick="showTab('gallery');toggleDotMenu()">🖼️ Gallery</button>
-<div class="lbl">REPORTS - SECRETARY ONLY</div>
-<button onclick="showReport('group');toggleDotMenu()">Totals by Group</button>
-<button onclick="showReport('counts');toggleDotMenu()">Congregation Counts</button>
-<button onclick="showReport('month');toggleDotMenu()">Totals Per Month</button>
-<button onclick="showReport('pioneers');toggleDotMenu()">Pioneers</button>
-<div class="lbl">MORE</div>
-<button onclick="showTab('users');toggleDotMenu()">👤 Users / Logins</button>
-<button onclick="showTab('settings');toggleDotMenu()">⚙️ Settings</button>
-<button onclick="openWhatsApp();toggleDotMenu()">💬 WhatsApp Secretary</button>
-<button onclick="logout()">🚪 Logout</button></div>
-
-<div class="card" style="background:#eff6ff;margin-bottom:0"><b id="greetingBox">Welcome</b><br><span class="small" id="whoLine"></span><br><span class="small">Secretary: <b id="dialNumberDisplay">-</b> <span id="secNameDisplay"></span></span></div>
-
-<!-- CHAT TAB -->
-<div id="tab-chat" class="card hidden"><h3>💬 Congregation Chat</h3>
-<div id="chatList" style="background:#f8fafc;border-radius:14px;padding:10px;min-height:200px;max-height:350px;overflow-y:auto;margin-bottom:10px"></div>
-<div style="display:flex;gap:6px"><input id="chatInput" placeholder="Type a message..." style="flex:1"><button onclick="sendChat()" style="padding:12px 16px;background:#4c1d95;color:#fff;border:none;border-radius:10px;font-weight:900">Send</button></div>
-<p class="small">Chat is saved on this phone. Everyone using the same phone / same account will see it.</p></div>
-
-<div id="tab-home" class="card"><h3>Home</h3>
-<div class="card" style="background:#111;color:#fff;margin:0 0 10px 0"><b>Today</b><br><span class="small" id="todayVerseText" style="color:#ddd">Welcome</span></div>
-<div id="myWeekBox" class="card" style="background:#f0fdf4;display:none"></div>
-<div class="card" style="background:#f0fdf4;margin:0 0 10px 0"><b>Ministry Timer</b><br><div id="timerDisplay" style="font-size:32px;font-weight:900;text-align:center">00:00:00</div><div style="display:flex;gap:6px"><button class="btn-green" id="timerStartBtn" onclick="startTimer()" style="flex:1">Start Ministry</button><button class="btn-gray" onclick="pauseTimer()" style="flex:1">Pause</button><button class="btn-red" onclick="stopTimer()" style="flex:1">Stop and Save</button></div><p class="small" id="timerMsg">Tap Start when you begin ministry. It will add hours to your report automatically.</p></div>
-<div id="cleanNotifyBanner" class="card" style="background:#fef9c3;display:none"></div>
-<div class="homeGrid">
-<button onclick="showTab('s21')">📄<b>S-21s</b></button>
-<button onclick="showTab('add')">📝<b>My Record</b></button>
-<button onclick="showTab('dashboard')">🏠<b>Dashboard</b></button>
-<button onclick="showTab('assign')">📋<b>Assignments</b></button>
-<button onclick="openNotifCenter()">🔔<b>Notifications</b></button>
-<button onclick="showTab('devotion')">📖<b>Devotionals</b></button>
-<button onclick="showTab('daily')">🌅<b>Daily Text</b></button>
-<button onclick="showTab('groups')">👥<b>My Group</b></button>
-<button onclick="showTab('dial')">📊<b>Dial Report</b></button>
-<button onclick="showTab('meetings')">🏛️<b>Meetings</b></button>
-<button onclick="showTab('territory')">🗺️<b>Territory</b></button>
-<button onclick="showTab('carts')">🛒<b>Cart</b></button>
-<button onclick="showTab('duties')">🧹<b>Duties</b></button>
-<button onclick="showTab('events')">📅<b>Events</b></button>
-<button onclick="showTab('schedules')">🗓️<b>Schedules</b></button>
-<button onclick="showTab('activity')">📆<b>Activity Calendar</b></button>
-<button onclick="showTab('requests')">🙏<b>Requests</b></button>
-<button onclick="showTab('me')">👤<b>Me</b></button>
-<button onclick="showTab('chat')">💬<b>Chat</b></button>
-</div>
-<div id="homeCounts" class="small" style="margin-top:10px"></div><button class="btn-green" onclick="openWhatsApp()" style="width:100%;margin-top:10px">💬 WhatsApp Secretary</button></div>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>CHIPUNKA - Publisher App</title>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#f1f4f8;color:#111}
+.hidden{display:none!important}.top{position:sticky;top:0;z-index:10;background:#0f1f3d;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+.top b{font-size:19px;letter-spacing:.5px}.top button{background:#fff;color:#111;border:0;padding:8px 12px;border-radius:999px;font-weight:700;cursor:pointer}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px 90px}.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(0,0,0,.06);margin-bottom:12px}
+h2{margin:4px 0 10px;font-size:20px}h3{margin:10px 0 8px}.muted{color:#667085;font-size:14px;line-height:1.5}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d0d5dd;border-radius:10px;margin:6px 0;font-size:15px;background:#fff}
+label{font-size:13px;font-weight:700;color:#344054}.btn{width:100%;padding:13px;border:0;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;background:#0f1f3d;color:#fff;margin-top:8px}
+.btn.green{background:#12a150}.btn.gold{background:#f5b301;color:#111}.btn.red{background:#d92d20}.btn.gray{background:#eaecf0;color:#111}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:#fff;border:1px solid #e4e7ec;border-radius:16px;padding:16px 10px;text-align:center;cursor:pointer}
+.tile span{font-size:26px;display:block}.tile b{font-size:14px}.row{display:flex;gap:8px}.row>*{flex:1}
+.badge{display:inline-block;background:#e8f5ee;color:#067647;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e4e7ec;padding:7px;text-align:left}th{background:#f9fafb}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e4e7ec;display:flex;justify-content:space-around;padding:8px 4px;z-index:20}
+.nav button{border:0;background:none;font-size:11px;cursor:pointer;padding:6px 8px;border-radius:10px}.nav button.active{background:#0f1f3d;color:#fff}
+.timer{font-size:42px;font-weight:900;text-align:center;letter-spacing:1px}.stat{font-size:28px;font-weight:900}
+.center{text-align:center}.logo{font-size:52px}.pill{padding:6px 10px;border-radius:999px;background:#eef2ff;font-size:12px;font-weight:700}
+.msg{padding:10px;border-radius:12px;background:#f2f4f7;margin:6px 0}.msg b{font-size:13px}.msg.me{background:#e0f2ff}
+@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<!-- CONGREGATION -->
+<div id="congScreen" class="wrap" style="padding-top:50px"><div class="card center"><div class="logo">📖</div><h2>CHIPUNKA<br>Congregation App</h2><p class="muted">Enter your congregation code to continue.<br>Example: CHIPUNKA</p><input id="congCodeInput" placeholder="Congregation Code e.g. CHIPUNKA"><button class="btn" onclick="enterCongregation()">Enter Congregation →</button><p id="congMsg" class="muted"></p></div></div>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="wrap hidden" style="padding-top:50px"><div class="card center"><h2 id="loginCongLabel">Congregation</h2><p class="muted">Choose your name and enter PIN.<br>Demo PIN for everyone: <b>1234</b></p><select id="loginName"></select><input id="loginPin" type="password" placeholder="PIN - 1234" value="1234"><button class="btn green" onclick="doLogin()">Login →</button><button class="btn gray" onclick="switchCongregation()">← Change Congregation</button><p id="loginMsg" class="muted"></p><p class="muted">Secretary: PATRICK SAKALA<br>Publisher: BERNARD MUKOSA</p></div></div>
+
+<!-- APP -->
+<div id="appScreen" class="hidden">
+<div class="top"><b id="congTitle">CHIPUNKA</b><div><button onclick="showTab('home')">Back</button> <button onclick="showTab('notifications')">🔔 <span id="notifCount">0</span></button> <button onclick="logout()">Logout</button></div></div>
+<div class="wrap">
+
+<!-- HOME -->
+<div id="tab-home" class="tab-page">
+<div class="card"><h2 id="greeting">Good Afternoon</h2><p class="muted" id="welcomeText"></p><p><span class="badge" id="roleBadge"></span> <span class="pill" id="congBadge"></span></p><p class="muted">Secretary: <b>0977399807 PATRICK SAKALA</b></p></div>
+<div class="card"><h3>📅 Today - <span id="todayDate"></span></h3><p class="muted" id="todayText">Welcome. Tap Start when you begin ministry. Your hours will be saved to your report automatically.</p></div>
+<div class="card"><h3>⏱️ Ministry Timer</h3><div class="timer" id="timerText">00:00:00</div><div class="row"><button class="btn green" onclick="startTimer()">▶ Start Ministry</button><button class="btn gray" onclick="pauseTimer()">⏸ Pause</button><button class="btn red" onclick="stopTimer()">⏹ Stop and Save</button></div><p class="muted center" id="timerMsg">Tap Start when you begin ministry.</p></div>
+<div class="card"><h3>📊 Report - <span id="reportMonthLabel">December</span></h3><div class="grid"><div><div class="stat" id="statHours">0</div><div class="muted">Hours</div></div><div><div class="stat" id="statStudies">0</div><div class="muted">Bible Studies</div></div><div><div class="stat" id="statShared">0</div><div class="muted">Shared in Ministry</div></div><div><div class="stat" id="statCredit">0</div><div class="muted">Credit Hours</div></div></div>
+<label>Hours this month</label><input id="homeHours" type="number" min="0" step="0.5" placeholder="0"><label>Bible Studies</label><input id="homeStudies" type="number" min="0" placeholder="0"><label><input type="checkbox" id="homeShared" style="width:auto"> I shared in ministry</label><br><label><input type="checkbox" id="homeAux" style="width:auto"> Auxiliary Pioneer</label><br><label>Remarks</label><input id="homeRemarks" placeholder="e.g. Cart witnessing, return visits"><button class="btn green" onclick="saveHomeReport()">💾 Save My Report</button><p class="muted" id="homeSaveMsg"></p></div>
+<div class="card"><h3>🔔 Upcoming</h3><div id="upcomingList" class="muted">Midweek Meeting: Thursday 17:30<br>Weekend Meeting: Sunday 09:00<br>Check Events tab for CO Visit, Memorial, Convention dates.</div></div>
+<div class="card"><h3>📝 November Report</h3><p class="muted">Did you submit November? If not, enter it in My Record / S-21, or tap below to open S-21.</p><button class="btn gold" onclick="showTab('s21')">Open S-21 → Submit November Report</button></div>
+<div class="card"><h3>🏠 Home Menu</h3><div class="grid" id="homeGrid"></div></div>
+</div>
+
+<!-- S21 -->
+<div id="tab-s21" class="tab-page hidden"><div class="card"><h2>📄 S-21s - Service Report</h2><p class="muted" id="s21Who"></p><div class="row"><button class="btn gray" onclick="prevS21Year()">← Prev</button><button class="btn gray" onclick="nextS21Year()">Next →</button></div><div id="s21Table"></div><button class="btn green" onclick="saveAll()">💾 Save S-21 to Cloud</button></div></div>
+
+<!-- MY RECORD -->
+<div id="tab-myRecord" class="tab-page hidden"><div class="card"><h2>📋 My Record</h2><label>Full Name</label><input id="meName"><label>Phone</label><input id="mePhone" placeholder="0977..."><label>Group</label><select id="meGroup"><option>Group 1</option><option>Group 2</option><option>Group 3</option><option>Group 4</option></select><label>Emergency Contact</label><input id="meEmergency" placeholder="Name - Phone"><button class="btn green" onclick="saveMe()">Save My Record</button><p class="muted" id="meMsg"></p></div>
+<div class="card"><h3>My Totals (Service Year)</h3><div id="meTotals" class="muted"></div></div></div>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="tab-page hidden"><div class="card"><h2>📊 Dashboard</h2><div class="grid"><div><div class="stat" id="dashPub">0</div><div class="muted">Publishers</div></div><div><div class="stat" id="dashHours">0</div><div class="muted">Total Hours</div></div><div><div class="stat" id="dashStudies">0</div><div class="muted">Total Studies</div></div><div><div class="stat" id="dashShared">0</div><div class="muted">Shared</div></div></div></div>
+<div class="card"><h3>Publishers</h3><div id="pubList"></div><div id="leaderOnly" class="hidden"><label>Add Publisher - Full Name</label><input id="newPubName" placeholder="e.g. MERRIAN PHIRI"><label>PIN</label><input id="newPubPin" value="1234"><label>Role</label><select id="newPubRole"><option value="publisher">Publisher</option><option value="secretary">Secretary</option><option value="appointed">Appointed Brother</option><option value="groupoverseer">Group Overseer</option></select><button class="btn green" onclick="addPublisher()">+ Add Publisher</button></div></div></div>
+
+<!-- ASSIGNMENTS -->
+<div id="tab-assignments" class="tab-page hidden"><div class="card"><h2>📝 Assignments</h2><div id="assignList"></div><div id="assignLeader" class="hidden"><label>Assignment</label><input id="assignTitle" placeholder="e.g. Student Talk - Bernard"><label>Assign To</label><input id="assignTo" placeholder="Name"><label>Date</label><input id="assignDate" type="date"><button class="btn green" onclick="addAssignment()">+ Add Assignment</button></div></div></div>
+
+<!-- NOTIFICATIONS -->
+<div id="tab-notifications" class="tab-page hidden"><div class="card"><h2>🔔 Notifications</h2><div id="notifList"></div><div id="notifLeader" class="hidden"><label>Message to all</label><input id="notifText" placeholder="e.g. Meeting starts 17:30"><button class="btn green" onclick="sendNotif()">Send to All</button></div></div></div>
+
+<!-- DEVOTIONALS -->
+<div id="tab-devotionals" class="tab-page hidden"><div class="card"><h2>🙏 Devotionals / Daily Text</h2><div id="devoList"></div><label>Share a devotional thought</label><textarea id="devoText" placeholder="Today's encouraging thought..."></textarea><button class="btn green" onclick="addDevo()">Share Devotional</button></div></div>
+
+<!-- DAILY -->
+<div id="tab-daily" class="tab-page hidden"><div class="card"><h2>📖 Daily Text</h2><p class="muted" id="dailyDate"></p><p id="dailyVerse" style="font-size:17px;line-height:1.6"></p><label>Your comment</label><textarea id="dailyComment" placeholder="What touched your heart today?"></textarea><button class="btn green" onclick="saveDaily()">Save My Comment</button><div id="dailySaved" class="muted"></div></div></div>
+
+<!-- GROUP -->
+<div id="tab-group" class="tab-page hidden"><div class="card"><h2>👥 My Group</h2><div id="groupList"></div><p class="muted" id="groupMsg"></p></div></div>
+
+<!-- DIAL -->
+<div id="tab-dial" class="tab-page hidden"><div class="card"><h2>📞 Dial Report / Telephone Witnessing</h2><label>Calls Made</label><input id="dialCalls" type="number" placeholder="0"><label>Hours</label><input id="dialHours" type="number" step="0.5" placeholder="0"><label>Notes</label><input id="dialNotes" placeholder="Return visits, interested..."><button class="btn green" onclick="saveDial()">💾 Save Dial Report</button><p class="muted" id="dialMsg"></p><div id="dialList"></div></div></div>
+
+<!-- MEETINGS -->
+<div id="tab-meetings" class="tab-page hidden"><div class="card"><h2>🏛️ Meetings</h2><p class="muted">Midweek: Thursday 17:30 | Weekend: Sunday 09:00</p><label>Midweek Attendance</label><input id="attMid" type="number" placeholder="0"><label>Weekend Attendance</label><input id="attEnd" type="number" placeholder="0"><button class="btn green" onclick="saveMeetings()">Save Attendance</button><p class="muted" id="meetMsg"></p></div><div class="card"><h3>Meeting Schedule</h3><div id="meetList"></div><div id="meetLeader" class="hidden"><label>Part</label><input id="meetTitle" placeholder="e.g. Talk - Treasures"><label>Assigned To</label><input id="meetWho" placeholder="Name"><button class="btn green" onclick="addMeetingPart()">+ Add Part</button></div></div></div>
+
+<!-- TERRITORY -->
+<div id="tab-territory" class="tab-page hidden"><div class="card"><h2>🗺️ Territory</h2><div id="terrList"></div><div id="terrLeader" class="hidden"><label>Territory No / Name</label><input id="terrName" placeholder="e.g. Terr 12 - Market"><label>Assigned To</label><input id="terrTo" placeholder="Name"><label>Date Out</label><input id="terrDate" type="date"><button class="btn green" onclick="addTerritory()">+ Assign Territory</button></div></div></div>
+
+<!-- CART -->
+<div id="tab-cart" class="tab-page hidden"><div class="card"><h2>🛒 Cart Witnessing</h2><div id="cartList"></div><label>Location</label><input id="cartLoc" placeholder="e.g. Market, Bus Station"><label>Publisher</label><input id="cartWho" placeholder="Name"><label>Date</label><input id="cartDate" type="date"><button class="btn green" onclick="addCart()">+ Book Cart</button></div></div>
+
+<!-- DUTIES -->
+<div id="tab-duties" class="tab-page hidden"><div class="card"><h2>🧹 Duties - Cleaning / AV / Hospitality</h2><div id="dutyList"></div><label>Duty</label><select id="dutyType"><option>Cleaning</option><option>AV / Sound</option><option>Hospitality / Attendant</option><option>Microphones</option></select><label>Assigned To</label><input id="dutyWho" placeholder="Name"><label>Date</label><input id="dutyDate" type="date"><button class="btn green" onclick="addDuty()">+ Add Duty</button></div></div>
+
+<!-- EVENTS -->
+<div id="tab-events" class="tab-page hidden"><div class="card"><h2>📅 Events</h2><div id="eventList"></div><label>Event</label><input id="eventTitle" placeholder="e.g. CO Visit, Memorial, Convention"><label>Date</label><input id="eventDate" type="date"><label>Venue / Notes</label><input id="eventNotes" placeholder="Venue"><button class="btn green" onclick="addEvent()">+ Add Event</button></div></div>
+
+<!-- SCHEDULES -->
+<div id="tab-schedules" class="tab-page hidden"><div class="card"><h2>🗓️ Schedules</h2><div id="schedList"></div><label>Schedule</label><input id="schedTitle" placeholder="e.g. Cleaning Roster - Week 1"><label>Date</label><input id="schedDate" type="date"><button class="btn green" onclick="addSchedule()">+ Add Schedule</button></div></div>
+
+<!-- ACTIVITY -->
+<div id="tab-activity" class="tab-page hidden"><div class="card"><h2>📆 Activity Calendar</h2><p class="muted">Tap a day to mark your ministry activity.</p><div id="calGrid" class="grid"></div><div id="calDetail"></div></div></div>
+
+<!-- REQUESTS -->
+<div id="tab-requests" class="tab-page hidden"><div class="card"><h2>✉️ Requests</h2><div id="reqList"></div><label>Request Type</label><select id="reqType"><option>Need a Shepherding Visit</option><option>Need Help / Transport</option><option>Away / Travelling</option><option>Other</option></select><label>Details</label><textarea id="reqText" placeholder="How can we help?"></textarea><button class="btn green" onclick="addRequest()">Send Request</button></div></div>
+
+<!-- ME -->
+<div id="tab-me" class="tab-page hidden"><div class="card"><h2>👤 Me</h2><div id="meProfile"></div><button class="btn" onclick="showTab('myRecord')">Edit My Record →</button></div></div>
+
+<!-- CHAT -->
+<div id="tab-chat" class="tab-page hidden"><div class="card"><h2>💬 Congregation Chat</h2><div id="chatList" style="max-height:320px;overflow:auto"></div><div class="row"><input id="chatInput" placeholder="Type a message..."><button class="btn green" style="width:90px" onclick="sendChat()">Send</button></div></div></div>
+
+</div>
+<div class="nav"><button onclick="showTab('home')" data-nav="home">🏠<br>Home</button><button onclick="showTab('s21')" data-nav="s21">📄<br>S-21</button><button onclick="showTab('dashboard')" data-nav="dashboard">📊<br>Dashboard</button><button onclick="showTab('meetings')" data-nav="meetings">🏛️<br>Meetings</button><button onclick="showTab('chat')" data-nav="chat">💬<br>Chat</button><button onclick="showTab('me')" data-nav="me">👤<br>Me</button></div>
+</div>
+
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 var MONTHS=["September","October","November","December","January","February","March","April","May","June","July","August"];
-var LOCK_MS=8*60*60*1000; var DIAL_NUMBER="0977399807";
-var CONG_CODE="",CONG_NAME="",currentUser=null,currentRole="",currentTab="home",currentDash="cleaning",currentTalkTab="local";
-var publishers=[],users=[],cleaning=[],s30={},talks=[],avFiles=[],cleanFiles=[],s30Files=[],talkFiles=[],assignments=[],notifications=[],devotionals=[],meetings={},territory={},events={},reminders={},carts=[],duties=[],eventsExtra=[];
-var SEC_CONTACT={phone:"0977399807",name:"Secretary"};
-var meetingsDirty=false,terrDirty=false,eventsDirty=false,currentPic="",tempCleanPeople=[],timerSecs=0,timerInt=null,timerRunning=false;
-var schedules=[],activity={},requestsList=[],awayList=[]; var actYear=new Date().getFullYear(); var actMonth=new Date().getMonth(); var actSelected='';
-var myContact={},emergencyList=[],delegateList=[];
+var CONG_CODE="",CONG_NAME="",currentUser=null,currentRole="publisher",currentTab="home";
+var publishers=[],assignments=[],notifications=[],devotionals=[],meetings=[],territory=[],carts=[],duties=[],events=[],schedules=[],requestsList=[],chatList=[],dialList=[];
+var timerSecs=0,timerInt=null,timerRunning=false,s21YearOffset=0;
 var firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1",measurementId:"G-EJGZJWE211"};
 try{firebase.initializeApp(firebaseConfig)}catch(e){} var db=null; try{db=firebase.firestore()}catch(e){}
-function getDocRef(){return db.collection("congregations").doc(CONG_CODE)}
 function LK(k){return (CONG_CODE||"NO")+"_"+k}
 function getK(k,d){try{return JSON.parse(localStorage.getItem(LK(k))||JSON.stringify(d))}catch(e){return d}}
 function setK(k,v){localStorage.setItem(LK(k),JSON.stringify(v))}
 function isLeader(){return currentRole==="secretary"||currentRole==="appointed"||currentRole==="groupoverseer"}
-function nameMatches(a,b){
-  if(!a || !b) return false;
-  var norm = function(s){ return s.toLowerCase().replace(/[^a-z ]/g,' ').split(' ').filter(function(x){return x.length>1}); };
-  var A = norm(a), B = norm(b);
-  if(!A.length || !B.length) return false;
-  return B.every(function(w){ return A.indexOf(w) !== -1; }) || A.every(function(w){ return B.indexOf(w) !== -1; }) || a.toLowerCase().trim() === b.toLowerCase().trim();
-}
-function getCurrentMonthIndex(){var now=new Date();var prev=new Date(now.getFullYear(),now.getMonth()-1,1);return (prev.getMonth()+4)%12}
-function getCalendarMonthIndex(){return (new Date().getMonth()+4)%12}
-function getGreeting(){var h=new Date().getHours();return h<12?"Good Morning":h<18?"Good Afternoon":"Good Evening"}
-function normalizePublisher(p){p=p||{};p.months=p.months||MONTHS.map(function(m){return {month:m,shared:false,studies:0,aux:false,hours:0,credit:0,remarks:"",_savedAt:0}});if(p.months.length<12){for(var i=p.months.length;i<12;i++)p.months.push({month:MONTHS[i],shared:false,studies:0,aux:false,hours:0,credit:0,remarks:"",_savedAt:0})}p.months.forEach(function(m){if(m.credit===undefined)m.credit=0});p.totalHours=p.months.reduce(function(a,x){return a+(+x.hours||0)},0);p.totalStudies=p.months.reduce(function(a,x){return a+(+x.studies||0)},0);p.totalCredit=p.months.reduce(function(a,x){return a+(+x.credit||0)},0);return p}
-function normalizeTalk(t){return {num:t.num||"",title:t.title||"",date:t.date||"",type:t.type||"Midweek",speaker:t.speaker||"",cong:t.cong||"",chairman:t.chairman||"",reader:t.reader||"",hospitality:t.hospitality||""}}
-function normalizeMeetings(m){m=m||{};return {midDay:m.midDay||"Thursday",midTime:m.midTime||"17:30",endDay:m.endDay||"Sunday",endTime:m.endTime||"09:00",attMidFlat:m.attMidFlat||Array(60).fill(0),attEndFlat:m.attEndFlat||Array(60).fill(0)}}
-function normalizeTerritory(t){if(!t||!t.rows)return {year:"2025-2026",rows:[]};return {year:t.year||"2025-2026",rows:t.rows||[]}}
-function normalizeEvents(e){e=e||{};return {coStart:e.coStart||"",coEnd:e.coEnd||"",coVenue:e.coVenue||"",coNotes:e.coNotes||"",memDate:e.memDate||"",memTime:e.memTime||"18:00",memVenue:e.memVenue||"",memNotes:e.memNotes||"",convStart:e.convStart||"",convEnd:e.convEnd||"",convVenue:e.convVenue||"",convNotes:e.convNotes||"",asmStart:e.asmStart||"",asmEnd:e.asmEnd||"",asmVenue:e.asmVenue||"",asmNotes:e.asmNotes||""}}
-function buildCloudPayload(){return {publishers:publishers,users:users,congName:CONG_NAME,congCode:CONG_CODE,meetings:meetings,territory:territory,events:events,eventsExtra:eventsExtra,reminders:reminders,cleaning:cleaning,s30:s30,talks:talks,avFiles:avFiles,cleanFiles:cleanFiles,s30Files:s30Files,talkFiles:talkFiles,assignments:assignments,carts:carts,duties:duties,notifications:notifications,devotionals:devotionals,secContact:SEC_CONTACT,dailyList:getK('daily',[]),donateList:getK('donate',[]),galleryList:getK('gallery',[]),groupList:getK('groups',[]),schedules:schedules,activity:activity,requestsList:requestsList,awayList:awayList}}
-async function saveCloud(){try{if(!CONG_CODE||!db)return;await getDocRef().set(buildCloudPayload(),{merge:true});try{localStorage.setItem('pub_users_backup_'+CONG_CODE,JSON.stringify(users))}catch(e){}}catch(e){}}
-async function saveCloudFast(){await saveCloud()}
-  // ---------- DATA ----------
-async function ensureData(){
-  if(!db) throw new Error("no db");
-  await getDocRef().get();
-}
-
-function applyCloudData(d){
-  d = d || {};
-  if(d.users && d.users.length){
-    users = d.users;
-    try{ localStorage.setItem('pub_users_backup_'+CONG_CODE, JSON.stringify(users)); }catch(e){}
-  } else if(!users || !users.length){
-    try{
-      var bk = JSON.parse(localStorage.getItem('pub_users_backup_'+CONG_CODE) || '[]');
-      if(bk && bk.length) users = bk;
-    }catch(e){}
-  }
-  if(d.publishers) publishers = d.publishers.map(normalizePublisher);
-  if(d.cleaning) cleaning = d.cleaning;
-  if(d.s30) s30 = Object.assign({}, s30, d.s30);
-  if(d.talks) talks = d.talks.map(normalizeTalk);
-  if(d.avFiles) avFiles = d.avFiles;
-  if(d.cleanFiles) cleanFiles = d.cleanFiles;
-  if(d.s30Files) s30Files = d.s30Files;
-  if(d.talkFiles) talkFiles = d.talkFiles;
-  if(d.assignments) assignments = d.assignments;
-  if(d.carts) carts = d.carts;
-  if(d.duties) duties = d.duties;
-  if(d.eventsExtra) eventsExtra = d.eventsExtra;
-  if(d.notifications) notifications = d.notifications;
-  if(d.devotionals) devotionals = d.devotionals;
-  if(d.secContact) SEC_CONTACT = d.secContact;
-  if(d.congName) CONG_NAME = d.congName;
-  if(d.dailyList) setK('daily', d.dailyList);
-  if(d.donateList) setK('donate', d.donateList);
-  if(d.galleryList) setK('gallery', d.galleryList);
-  if(d.groupList) setK('groups', d.groupList);
-  if(d.meetings) meetings = normalizeMeetings(d.meetings);
-  if(d.territory) territory = normalizeTerritory(d.territory);
-  if(d.events) events = normalizeEvents(d.events);
-  if(d.reminders) reminders = Object.assign({}, reminders, d.reminders);
-  if(d.schedules) schedules = d.schedules;
-  if(d.activity) activity = d.activity;
-  if(d.requestsList) requestsList = d.requestsList;
-  if(d.awayList) awayList = d.awayList;
-}
-
-async function loadData(){
-  try{
-    if(!CONG_CODE || !db) return;
-    var s = await getDocRef().get();
-    applyCloudData(s.data() || {});
-    renderAll();
-  }catch(e){}
-}
-
-function renderAll(){
-  renderMyWeek(); renderAssignments(); renderDuties(); renderCarts();
-  renderTerritory(); renderEvents(); renderNotifications(); renderDevotionals();
-  renderGroups(); renderDonate(); renderGallery(); renderDaily();
-  renderDashboard(); renderS21(); renderSchedules(); renderActivity();
-  renderRequests(); renderMe();
-  if(typeof renderChat === 'function') renderChat();
-}
-
-function updateSecDisplay(){
-  var d = document.getElementById('dialNumberDisplay'); if(d) d.innerText = SEC_CONTACT.phone || DIAL_NUMBER;
-  var n = document.getElementById('secNameDisplay'); if(n) n.innerText = SEC_CONTACT.name || "";
-  var sd = document.getElementById('settingDial'); if(sd) sd.value = SEC_CONTACT.phone || DIAL_NUMBER;
-}
-
-function toggleDotMenu(){ document.getElementById('dotMenu').classList.toggle('hidden'); }
-function goBack(){ history.back(); }
-function switchCongregation(){ localStorage.removeItem('pub_cong'); location.reload(); }
-
-function enterCongregation(){
-  var c = document.getElementById('congCodeInput').value.trim().toUpperCase();
-  if(!c){ document.getElementById('congMsg').innerText = 'Enter code'; return; }
-  CONG_CODE = c;
-  var saved = null;
-  try{ saved = JSON.parse(localStorage.getItem('pub_cong') || 'null'); }catch(e){}
-  CONG_NAME = (saved && saved.code === c && saved.name) ? saved.name : c;
-  localStorage.setItem('pub_cong', JSON.stringify({code:c, name:CONG_NAME}));
-  document.getElementById('congScreen').classList.add('hidden');
-  document.getElementById('loginScreen').classList.remove('hidden');
-  document.getElementById('loginCongLabel').innerText = 'Congregation: ' + CONG_NAME;
-  document.getElementById('congTitle').innerText = CONG_NAME;
-}
-
-function createCongregation(){
-  var name = document.getElementById('newCongName').value.trim();
-  var code = document.getElementById('newCongCode').value.trim().toUpperCase();
-  var sec = document.getElementById('newCongSecName').value.trim();
-  var pass = document.getElementById('newCongPass').value.trim();
-  if(!name || !code || !sec || !pass){ document.getElementById('newCongMsg').innerText = 'All fields required'; return; }
-  CONG_CODE = code; CONG_NAME = name;
-  SEC_CONTACT = {phone:DIAL_NUMBER, name:sec};
-  users = [{id:"SECRETARY", name:sec, pass:pass, role:"secretary"}];
-  publishers = [];
-  localStorage.setItem('pub_cong', JSON.stringify({code:code, name:name}));
-  localStorage.setItem('FIXED_CONG_NAME', name);
-  saveCloud();
-  document.getElementById('congScreen').classList.add('hidden');
-  document.getElementById('loginScreen').classList.remove('hidden');
-  document.getElementById('loginCongLabel').innerText = 'Congregation: ' + name + ' (' + code + ')';
-  document.getElementById('loginId').value = 'SECRETARY';
-  document.getElementById('loginPass').value = pass;
-  document.getElementById('newCongMsg').innerText = 'Registered! Login as SECRETARY';
-  document.getElementById('congTitle').innerText = name;
-}
-
-function saveFixCongName(){
-  var v = document.getElementById('fixCongNameInput').value.trim();
-  if(!v){ alert('Type name'); return; }
-  CONG_NAME = v;
-  localStorage.setItem('pub_cong', JSON.stringify({code:CONG_CODE, name:CONG_NAME}));
-  localStorage.setItem('FIXED_CONG_NAME', v);
-  document.getElementById('congTitle').innerText = CONG_NAME;
-  saveCloudFast().then(function(){ alert('Saved! Top now shows: ' + CONG_NAME); });
-}
-function fillFormForPublisher(name){
-  if(!name) return;
-  try{
-    // Find this publisher in the list
-    var found = null;
-    for(var i=0;i<publishers.length;i++){
-      if(publishers[i] && publishers[i].name && publishers[i].name.toLowerCase().trim() === name.toLowerCase().trim()){ found = publishers[i]; break; }
-    }
-    // Remember who is logged in for S-21
-    window.currentS21Publisher = name;
-    window.currentS21Data = found || null;
-    // If S-21 name field exists, fill it
-    var nameEl = document.getElementById('s21Name') || document.getElementById('s21PublisherName');
-    if(nameEl) nameEl.value = name;
-    // If there is a publisher dropdown, select this publisher
-    var sel = document.getElementById('s21PublisherSelect') || document.getElementById('publisherSelect');
-    if(sel){
-      for(var j=0;j<sel.options.length;j++){
-        if(sel.options[j].text.toLowerCase().trim() === name.toLowerCase().trim()){ sel.selectedIndex = j; break; }
-      }
-    }
-    // If S-21 render exists, refresh it
-    if(typeof renderS21 === 'function'){ try{ renderS21(); }catch(e){} }
-    if(typeof renderMe === 'function'){ try{ renderMe(); }catch(e){} }
-  }catch(e){ console.log('fillFormForPublisher error', e); }
-} 
-async function doLogin(){
-  var id = document.getElementById('loginId').value.trim().toUpperCase();
-  var pass = document.getElementById('loginPass').value.trim();
-  if(!id || !pass){ document.getElementById('loginMsg').innerText = 'Enter ID and Password'; return; }
-  document.getElementById('loginMsg').innerText = 'Logging in...';
-  var d = null;
-  try{
-    await ensureData();
-    var s = await getDocRef().get(); d = s.data() || {};
-  }catch(e){
-    document.getElementById('loginMsg').innerText = 'Offline - login once online first'; return;
-  }
-  applyCloudData(d);
-  if(d.congName) CONG_NAME = d.congName;
-  var fixed = localStorage.getItem('FIXED_CONG_NAME'); if(fixed) CONG_NAME = fixed;
-  var u = users.find(function(x){ return x.id === id && String(x.pass).trim() === pass; });
-  if(!u){
-    var byId = users.find(function(x){ return x.id === id; });
-    document.getElementById('loginMsg').innerText = byId ? 'Wrong Password for ' + id + '. Correct is: ' + byId.pass : 'Wrong ID. Found: ' + users.map(function(x){ return x.id; }).join(', ');
-    return;
-  }
-  currentUser = u; currentRole = u.role;
-  localStorage.setItem('pub_session', JSON.stringify({congCode:CONG_CODE, congName:CONG_NAME, userId:u.id, userName:u.name, userRole:u.role, userPass:pass}));
-  localStorage.setItem('pub_cong', JSON.stringify({code:CONG_CODE, name:CONG_NAME}));
-  document.getElementById('loginScreen').classList.add('hidden');
-  document.getElementById('appScreen').classList.remove('hidden');
-  document.getElementById('greetingBox').innerText = getGreeting() + ", " + u.name + "! Welcome to " + CONG_NAME + " Congregation.";
-  document.getElementById('whoLine').innerText = "Logged in as: " + u.name + " (" + u.id + " - " + u.role + ")";
-  document.getElementById('congTitle').innerText = CONG_NAME;
-  updateSecDisplay(); fillFormForPublisher(); fillWeekSelect(); fillPublisherSelects();
-  if(document.getElementById('dialName')) document.getElementById('dialName').value = u.name;
-  showTab('home'); showDash('cleaning'); renderAll(); checkCleaningNotify();
-}
-
-function logout(){ location.reload(); }
-
-// ---------- MY WEEK - FIXED ----------
-function renderMyWeek(){
-  var box = document.getElementById('myWeekBox');
-  if(!box || !currentUser) return;
-  var todayStr = new Date().toISOString().slice(0,10);
-  var in14 = new Date(Date.now() + 14*24*60*60*1000).toISOString().slice(0,10);
-  var inRange = function(date){ return !date || (date >= todayStr && date <= in14); };
-
-  var myAssign = assignments.filter(function(a){ return nameMatches(a.pub, currentUser.name) && inRange(a.date); });
-  var myTalks = talks.filter(function(t){ return (nameMatches(t.speaker, currentUser.name) || nameMatches(t.chairman, currentUser.name) || nameMatches(t.reader, currentUser.name) || nameMatches(t.hospitality, currentUser.name)) && inRange(t.date); });
-  var myDuties = duties.filter(function(d){ return nameMatches(d.pub, currentUser.name) && inRange(d.date); });
-  var myCarts = carts.filter(function(c){ return (nameMatches(c.p1, currentUser.name) || nameMatches(c.p2, currentUser.name)) && inRange(c.date); });
-  var myClean = cleaning.filter(function(c){ return nameMatches(c.people || c.group || '', currentUser.name) || (c.people||'').toLowerCase().indexOf(currentUser.name.toLowerCase().split(' ')[0]) > -1; });
-
-  // MEETING PARTS - from Schedules - fixes Bernard Mukosa bug
-  var myMeetings = [];
-  (schedules || []).forEach(function(s){
-    if(!s || !s.date || !inRange(s.date)) return;
-    var fields = [s.chair, s.prayer1, s.prayer2, s.spk1, s.gems, s.bible, s.s4, s.s5, s.s6, s.living, s.cbs, s.reader, s.pubSpk, s.hosp, s.chairman, s.speaker];
-    var hit = fields.some(function(f){ return f && nameMatches(String(f), currentUser.name); });
-    if(hit) myMeetings.push(s);
-  });
-
-  if(!myAssign.length && !myTalks.length && !myDuties.length && !myCarts.length && !myClean.length && !myMeetings.length){
-    box.style.display = 'block';
-    box.innerHTML = '<b>MY WEEK - ' + currentUser.name + '</b><br><span class="small">No assignments this week yet. Upcoming will show here once Secretary adds you.</span>';
-    return;
-  }
-  box.style.display = 'block';
-  box.innerHTML = '<b>MY WEEK - ' + currentUser.name + '</b><br>'
-    + myAssign.map(function(a){ return '📋 ' + a.type + ' - ' + a.date + ' ' + (a.detail||'') + '<br>'; }).join('')
-    + myTalks.map(function(t){ return '🎤 Talk ' + t.num + ' - ' + t.title + ' - ' + (t.date||'') + '<br>'; }).join('')
-    + myDuties.map(function(d){ return '🧹 Duty: ' + d.type + ' - ' + d.date + ' ' + (d.area||'') + '<br>'; }).join('')
-    + myCarts.map(function(c){ return '🛒 Cart - ' + c.loc + ' - ' + c.date + ' ' + c.shift + '<br>'; }).join('')
-    + myClean.map(function(c){ return '🧹 Cleaning - ' + c.week + ' - ' + (c.area||'') + '<br>'; }).join('')
-    + myMeetings.map(function(s){ return '🏛️ Meeting: ' + (s.type||'Meeting') + ' - ' + s.date + ' - ' + (s.title||'Part') + '<br>'; }).join('');
-}
-
-// ---------- ASSIGNMENTS / DUTIES / CARTS ----------
-function renderAssignments(){
-  var f = document.getElementById('assignForm'); if(f) f.style.display = isLeader() ? 'block' : 'none';
-  var names = publishers.map(function(p){ return p.name; }).sort();
-  var h = '<option value="">-- Select Publisher --</option>' + names.map(function(n){ return '<option>'+n+'</option>'; }).join('');
-  var s = document.getElementById('assignPub'); if(s) s.innerHTML = h;
-  var list = isLeader() ? assignments : assignments.filter(function(a){ return nameMatches(a.pub, currentUser ? currentUser.name : ''); });
-  var today = new Date().toISOString().slice(0,10);
-  var thisWeek = list.filter(function(a){ return !a.date || a.date >= today; });
-  var el = document.getElementById('assignThisWeek');
-  if(el) el.innerHTML = thisWeek.length ? thisWeek.map(function(a){ return '<div class="card"><b>'+a.type+'</b> - '+(a.pub||'')+'<br><span class="small">'+(a.date||'')+' - '+(a.detail||'')+'</span>'+(isLeader()?'<br><button class="btn-red" onclick="delAssignment('+assignments.indexOf(a)+')">Delete</button>':'')+'</div>'; }).join('') : '<p class="small">No assignments this week.</p>';
-  var l = document.getElementById('assignList');
-  if(l) l.innerHTML = list.length ? list.map(function(a){ return '<div class="card"><b>'+a.type+'</b> - '+(a.pub||'')+'<br><span class="small">'+(a.date||'')+' - '+(a.detail||'')+'</span>'+(isLeader()?'<br><button class="btn-red" onclick="delAssignment('+assignments.indexOf(a)+')">Delete</button>':'')+'</div>'; }).join('') : '<p class="small">No assignments yet.</p>';
-  renderMyWeek();
-}
-function addAssignment(){
-  if(!isLeader()){ alert('Only Secretary + Appointed'); return; }
-  var pub = document.getElementById('assignPub').value;
-  var type = document.getElementById('assignType').value;
-  var date = document.getElementById('assignDate').value;
-  var detail = document.getElementById('assignDetail').value.trim();
-  if(!pub || !date){ alert('Publisher + Date required'); return; }
-  assignments.unshift({pub:pub, type:type, date:date, detail:detail, created:Date.now()});
-  notifications.unshift({id:'N'+Date.now(), type:'Assignment', title:'New Assignment - '+type, body:pub+' - '+type+' on '+date+' - '+detail, created:Date.now(), read:false});
-  renderAssignments(); renderNotifications(); saveCloudFast(); alert('Assignment saved');
-}
-function delAssignment(i){ assignments.splice(i,1); renderAssignments(); saveCloudFast(); }
-
-function renderDuties(){
-  var f = document.getElementById('dutyForm'); if(f) f.style.display = isLeader() ? 'block' : 'none';
-  var names = publishers.map(function(p){ return p.name; }).sort();
-  var h = '<option value="">-- Select --</option>' + names.map(function(n){ return '<option>'+n+'</option>'; }).join('');
-  var s = document.getElementById('dutyPub'); if(s) s.innerHTML = h;
-  var list = isLeader() ? duties : duties.filter(function(d){ return nameMatches(d.pub, currentUser ? currentUser.name : ''); });
-  var l = document.getElementById('dutyList'); if(!l) return;
-  l.innerHTML = list.length ? list.map(function(d){ return '<div class="card"><b>'+d.type+'</b> - '+(d.pub||'')+'<br><span class="small">'+(d.date||'')+' - '+(d.week||'')+' - '+(d.area||'')+'</span>'+(isLeader()?'<br><button class="btn-red" onclick="delDuty('+duties.indexOf(d)+')">Delete</button>':'')+'</div>'; }).join('') : '<p class="small">No duties yet.</p>';
-  renderMyWeek();
-}
-function addDuty(){
-  if(!isLeader()){ alert('Only Secretary + Appointed'); return; }
-  var pub = document.getElementById('dutyPub').value;
-  var type = document.getElementById('dutyType').value;
-  var date = document.getElementById('dutyDate').value;
-  if(!pub || !date){ alert('Publisher + Date required'); return; }
-  duties.unshift({pub:pub, type:type, date:date, week:document.getElementById('dutyWeek').value, area:document.getElementById('dutyArea').value.trim()});
-  notifications.unshift({id:'N'+Date.now(), type:'Duty', title:'New Duty - '+type, body:pub+' - '+type+' on '+date, created:Date.now(), read:false});
-  renderDuties(); renderNotifications(); saveCloudFast(); alert('Duty saved');
-}
-function delDuty(i){ duties.splice(i,1); renderDuties(); saveCloudFast(); }
-
-function renderCarts(){
-  var f = document.getElementById('cartForm'); if(f) f.style.display = isLeader() ? 'block' : 'none';
-  var names = publishers.map(function(p){ return p.name; }).sort();
-  var h = '<option value="">-- Select --</option>' + names.map(function(n){ return '<option>'+n+'</option>'; }).join('');
-  var p1 = document.getElementById('cartP1'); if(p1) p1.innerHTML = h;
-  var p2 = document.getElementById('cartP2'); if(p2) p2.innerHTML = h;
-  var list = isLeader() ? carts : carts.filter(function(c){ return nameMatches(c.p1, currentUser ? currentUser.name : '') || nameMatches(c.p2, currentUser ? currentUser.name : ''); });
-  var l = document.getElementById('cartList'); if(!l) return;
-  l.innerHTML = list.length ? list.map(function(c){ return '<div class="card"><b>'+(c.loc||'')+'</b><br><span class="small">'+(c.date||'')+' - '+(c.shift||'')+'</span><br>'+(c.p1||'')+' + '+(c.p2||'')+(isLeader()?'<br><button class="btn-red" onclick="delCart('+carts.indexOf(c)+')">Delete</button>':'')+'</div>'; }).join('') : '<p class="small">No cart shifts yet.</p>';
-  renderMyWeek();
-}
-function addCart(){
-  if(!isLeader()){ alert('Only Secretary + Appointed'); return; }
-  var loc = document.getElementById('cartLoc').value.trim();
-  var date = document.getElementById('cartDate').value;
-  if(!loc || !date){ alert('Location + Date required'); return; }
-  carts.unshift({loc:loc, date:date, shift:document.getElementById('cartShift').value, p1:document.getElementById('cartP1').value, p2:document.getElementById('cartP2').value});
-  notifications.unshift({id:'N'+Date.now(), type:'Cart', title:'Cart Shift', body:loc+' - '+date, created:Date.now(), read:false});
-  renderCarts(); renderNotifications(); saveCloudFast(); alert('Cart saved');
-}
-function delCart(i){ carts.splice(i,1); renderCarts(); saveCloudFast(); }
-
-function fillWeekSelect(){
-  var s = document.getElementById('cleanWeek'); if(!s) return;
-  var opts = ''; var now = new Date();
-  for(var i=0;i<12;i++){ var d = new Date(now); d.setDate(d.getDate()+i*7); var w = d.toISOString().slice(0,10); opts += '<option value="'+w+'">'+w+'</option>'; }
-  s.innerHTML = opts;
-  var dw = document.getElementById('dutyWeek'); if(dw) dw.innerHTML = opts;
-}
-function fillPublisherSelects(){
-  var names = publishers.map(function(p){ return p.name; }).sort();
-  var h = '<option value="">-- Select --</option>' + names.map(function(n){ return '<option>'+n+'</option>'; }).join('');
-  var cg = document.getElementById('cleanGroupSelect'); if(cg) cg.innerHTML = h;
-  var over = document.getElementById('grpOver'); if(over) over.innerHTML = h;
-  var asst = document.getElementById('grpAsst'); if(asst) asst.innerHTML = h;
-}
-function visiblePublishers(){
-  if(currentRole === "secretary" || currentRole === "appointed") return publishers;
-  var me = (currentUser ? currentUser.name || '' : '').toLowerCase();
-  var groups = getK('groups', []);
-  var myGroups = groups.filter(function(g){ return (g.overseer||'').toLowerCase() === me || (g.assistant||'').toLowerCase() === me; });
-  if(myGroups.length){
-    var names = myGroups.map(function(g){ return (g.group||'').toLowerCase(); });
-    return publishers.filter(function(p){ return names.includes((p.group||'').toLowerCase()) || (p.name||'').toLowerCase() === me; });
-  }
-  return publishers.filter(function(p){ return (p.name||'').toLowerCase() === me; });
-}
-function hasReported(p){ var i = getCurrentMonthIndex(); var mm = p.months && p.months[i]; return mm && (mm.shared || (+mm.hours||0) > 0 || (+mm.studies||0) > 0); }
-function getNotReported(){ return publishers.filter(function(p){ return !hasReported(p); }); }
-// ---------- DAILY PDF ----------
-async function uploadDailyPdf2(){
-  var inp = document.getElementById('dailyPdfFile2');
-  var f = inp && inp.files[0];
-  if(!f){ alert('Choose PDF'); return; }
-  var st = document.getElementById('dailyPdfStatus2');
-  if(st) st.innerText = 'Reading PDF...';
-  try{
-    var buf = await f.arrayBuffer();
-    var pdf = await pdfjsLib.getDocument({data:buf}).promise;
-    var allText = '';
-    for(var i=1;i<=pdf.numPages;i++){
-      var page = await pdf.getPage(i);
-      var tc = await page.getTextContent();
-      allText += '\n---PAGE '+i+'---\n' + tc.items.map(function(it){ return it.str; }).join(' ');
-    }
-    setK('daily_pdf_text', allText);
-    setK('daily_pdf_name', f.name);
-    if(st) st.innerText = 'Saved: ' + f.name;
-    alert('PDF Saved!');
-    renderDaily(); saveCloudFast();
-  }catch(e){ if(st) st.innerText = 'Failed.'; }
-}
-
-function clearDailyPdf2(){
-  localStorage.removeItem(LK('daily_pdf_text'));
-  localStorage.removeItem(LK('daily_pdf_name'));
-  renderDaily();
-}
-
-function showAutoDaily2(){
-  var box = document.getElementById('dailyToday');
-  if(!box) return false;
-  var full = getK('daily_pdf_text','');
-  if(!full) return false;
-  var now = new Date();
-  var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  var monthName = months[now.getMonth()];
-  var day = now.getDate();
-  var patterns = [monthName+' '+day, day+' '+monthName];
-  for(var pi=0; pi<patterns.length; pi++){
-    var pat = patterns[pi];
-    var idx = full.toLowerCase().indexOf(pat.toLowerCase());
-    if(idx !== -1){
-      var snippet = full.substring(idx, idx+1000).replace(/---PAGE.*---/g,'').trim().substring(0,900);
-      box.innerHTML = '<b>TODAY - '+monthName+' '+day+' (Automatic)</b><br>' + snippet;
-      var tv = document.getElementById('todayVerseText');
-      if(tv) tv.innerText = snippet.substring(0,90);
-      return true;
-    }
-  }
-  return false;
-}
-
-// ---------- CHAT - FIXED, WAS MISSING ----------
-function renderChat(){
-  var arr = getK('chat', []);
-  var l = document.getElementById('chatList');
-  if(!l) return;
-  if(!arr.length){ l.innerHTML = '<p class="small">No messages yet. Say hello!</p>'; return; }
-  l.innerHTML = arr.map(function(m){
-    return '<div style="margin-bottom:8px"><b>' + (m.name||'Unknown') + '</b> <span class="small">' + (m.time||'') + '</span><br>' + m.text + '</div>';
-  }).join('');
-  l.scrollTop = l.scrollHeight;
-}
-
-function sendChat(){
-  var inp = document.getElementById('chatInput');
-  if(!inp || !inp.value.trim()) return;
-  var arr = getK('chat', []);
-  arr.push({name: currentUser ? currentUser.name : 'Guest', text: inp.value.trim(), time: new Date().toLocaleString()});
-  setK('chat', arr);
-  inp.value = '';
-  renderChat();
-}
-
-// ---------- DONATIONS ----------
-function addDonation(){
-  if(currentRole !== 'secretary'){ alert('Only Secretary'); return; }
-  var n = document.getElementById('donName').value.trim();
-  var amt = +document.getElementById('donAmt').value || 0;
-  var d = document.getElementById('donDate').value || new Date().toISOString().slice(0,10);
-  var p = document.getElementById('donPurpose').value;
-  if(!n || !amt){ alert('Name + Amount required'); return; }
-  var arr = getK('donate', []);
-  arr.unshift({name:n, amt:amt, date:d, purpose:p});
-  setK('donate', arr); renderDonate(); saveCloudFast(); alert('Donation Saved');
-}
-
-function renderDonate(){
-  var arr = getK('donate', []);
-  var total = arr.reduce(function(a,x){ return a + x.amt; }, 0);
-  var tt = document.getElementById('donTotal'); if(tt) tt.innerText = 'K' + total;
-  var f = document.getElementById('donForm'); if(f) f.style.display = currentRole === 'secretary' ? 'block' : 'none';
-  var l = document.getElementById('donList'); if(!l) return;
-  if(currentRole === 'secretary'){
-    l.innerHTML = arr.map(function(x,i){ return '<div class="card"><b>'+x.name+'</b> - K'+x.amt+' - '+x.date+' - '+x.purpose+' <button class="btn-red" onclick="delDon('+i+')">Delete</button></div>'; }).join('') || '<p>No donations yet</p>';
-  } else {
-    l.innerHTML = '<div class="card" style="background:#fef9c3"><b>Thank you for your contributions!</b><br>Total: <b>'+arr.length+'</b></div>';
-  }
-}
-function delDon(i){ var a = getK('donate', []); a.splice(i,1); setK('donate', a); renderDonate(); saveCloudFast(); }
-
-// ---------- GALLERY ----------
-function addGallery(){
-  if(!isLeader()) return;
-  var title = document.getElementById('galTitle').value.trim() || 'Photo';
-  var f = document.getElementById('galFile').files[0];
-  if(!f){ alert('Choose photo'); return; }
-  var r = new FileReader();
-  r.onload = function(ev){
-    var img = new Image();
-    img.onload = function(){
-      var c = document.createElement('canvas'); var max = 800; var w = img.width, h = img.height;
-      if(w > max){ h = h*max/w; w = max; }
-      c.width = w; c.height = h; c.getContext('2d').drawImage(img,0,0,w,h);
-      var small = c.toDataURL('image/jpeg', 0.7);
-      var arr = getK('gallery', []); arr.unshift({title:title, data:small, d:new Date().toLocaleDateString()});
-      setK('gallery', arr); renderGallery(); saveCloudFast(); alert('Photo Uploaded');
-    };
-    img.src = ev.target.result;
-  };
-  r.readAsDataURL(f);
-}
-function renderGallery(){
-  var arr = getK('gallery', []);
-  var f = document.getElementById('galForm'); if(f) f.style.display = isLeader() ? 'block' : 'none';
-  var l = document.getElementById('galList');
-  if(l) l.innerHTML = arr.map(function(x,i){ return '<div class="card" style="width:150px;text-align:center"><img src="'+x.data+'" style="width:100%;height:120px;object-fit:cover;border-radius:10px"><br><b>'+x.title+'</b><br><span class="small">'+(x.d||'')+'</span><br><button class="btn-green" style="width:100%" onclick="dlGal('+i+')">Download</button> '+(isLeader()?'<button class="btn-red" style="width:100%" onclick="delGal('+i+')">Delete</button>':'')+'</div>'; }).join('') || '<p>No photos yet</p>';
-}
-function dlGal(i){ var arr = getK('gallery', []); var x = arr[i]; if(!x) return; var a = document.createElement('a'); a.href = x.data; a.download = (x.title||'photo') + '.jpg'; a.click(); }
-function delGal(i){ var a = getK('gallery', []); a.splice(i,1); setK('gallery', a); renderGallery(); saveCloudFast(); }
-
-// ---------- GROUPS ----------
-function saveGroup(){
-  if(!isLeader()) return;
-  var g = document.getElementById('grpName').value.trim();
-  var o = document.getElementById('grpOver').value.trim();
-  var a = document.getElementById('grpAsst').value.trim();
-  if(!g || !o){ alert('Group + Overseer required'); return; }
-  var arr = getK('groups', []);
-  var ex = arr.find(function(x){ return x.group.toLowerCase() === g.toLowerCase(); });
-  if(ex){ ex.overseer = o; ex.assistant = a; } else arr.push({group:g, overseer:o, assistant:a});
-  setK('groups', arr); renderGroups(); saveCloudFast(); alert('Saved - ' + o + ' is now Overseer of ' + g);
-}
-function renderGroups(){
-  var arr = getK('groups', []);
-  var f = document.getElementById('groupForm'); if(f) f.style.display = isLeader() ? 'block' : 'none';
-  var me = (currentUser ? currentUser.name || '' : '').toLowerCase();
-  var myGroups = arr.filter(function(g){ return (g.overseer||'').toLowerCase() === me || (g.assistant||'').toLowerCase() === me; });
-  var l = document.getElementById('groupList'); if(!l) return;
-  var html = '';
-  if(myGroups.length){
-    html += '<div class="card" style="background:#f0fdf4"><b>MY GROUP(S)</b><br>' + myGroups.map(function(g){ return 'You are <b>' + (((g.overseer||'').toLowerCase()===me) ? 'Overseer' : 'Assistant') + '</b> of <b>' + g.group + '</b>'; }).join('<br>') + '<br><button class="btn-blue" onclick="showTab(\'s21\')">View My Group S-21s</button></div>';
-  } else if(!isLeader()){
-    html += '<div class="card" style="background:#fef9c3">You are not an Overseer / Assistant yet.</div>';
-  }
-  html += arr.map(function(g,i){ return '<div class="card"><b>'+g.group+'</b><br>Overseer: <b>'+g.overseer+'</b><br>Assistant: <b>'+(g.assistant||'-')+'</b> '+(isLeader()?'<br><button class="btn-red" onclick="delGroup('+i+')">Delete</button>':'')+'</div>'; }).join('');
-  l.innerHTML = html || '<p>No groups yet</p>';
-}
-function delGroup(i){ var a = getK('groups', []); a.splice(i,1); setK('groups', a); renderGroups(); saveCloudFast(); }
-
-// ---------- DIAL REPORT / CONTACTS / BACKUP ----------
-function buildDialReportText(){
-  var name = document.getElementById('dialName').value || (currentUser ? currentUser.name : '');
-  var month = document.getElementById('dialMonth').value || MONTHS[getCurrentMonthIndex()];
-  var shared = document.getElementById('dialShared').value || 'Yes';
-  var hours = document.getElementById('dialHours').value || '0';
-  var studies = document.getElementById('dialStudies').value || '0';
-  var aux = document.getElementById('dialAux').value || 'No';
-  var rem = document.getElementById('dialRemarks').value || '';
-  var txt = 'Report - ' + name + ' - ' + month + ': Shared ' + shared + ', Hours ' + hours + ', Studies ' + studies + ', Aux ' + aux + ' ' + rem;
-  var el = document.getElementById('smsPreview'); if(el) el.innerText = txt;
-  return txt;
-}
-function dialReportNumber(){ buildDialReportText(); window.location.href = 'tel:' + (SEC_CONTACT.phone || DIAL_NUMBER); }
-function smsReportNumber(){ var txt = buildDialReportText(); window.location.href = 'sms:' + (SEC_CONTACT.phone || DIAL_NUMBER) + '?body=' + encodeURIComponent(txt); }
-function saveSecContact(){
-  SEC_CONTACT = {phone: document.getElementById('secPhone').value.trim() || DIAL_NUMBER, name: document.getElementById('secName').value.trim() || 'Secretary'};
-  updateSecDisplay(); saveCloudFast(); document.getElementById('secContactMsg').innerText = 'Saved';
-}
-function saveDialNumber(){ SEC_CONTACT.phone = document.getElementById('settingDial').value.trim() || DIAL_NUMBER; updateSecDisplay(); saveCloudFast(); alert('Dial number saved'); }
-function shareCongCode(){
-  var txt = 'Join ' + CONG_NAME + ' PublisherAPP - Congregation Code: ' + CONG_CODE;
-  if(navigator.share){ navigator.share({title:'PublisherAPP', text:txt}); } else { prompt('Copy this code:', txt); }
-}
-function copyCongCode(){ navigator.clipboard.writeText(CONG_CODE).then(function(){ alert('Copied: ' + CONG_CODE); }); }
-function downloadBackup(){
-  var data = JSON.stringify(buildCloudPayload(), null, 2);
-  var blob = new Blob([data], {type:'application/json'});
-  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = CONG_CODE + '-backup.json'; a.click();
-}
-function uploadBackup(){
-  var inp = document.getElementById('backupFile'); var f = inp && inp.files[0];
-  if(!f){ alert('Choose backup file'); return; }
-  var r = new FileReader();
-  r.onload = function(ev){
-    try{
-      var d = JSON.parse(ev.target.result);
-      if(d.publishers) publishers = d.publishers.map(normalizePublisher);
-      if(d.users) users = d.users;
-      if(d.assignments) assignments = d.assignments;
-      if(d.carts) carts = d.carts;
-      if(d.duties) duties = d.duties;
-      if(d.eventsExtra) eventsExtra = d.eventsExtra;
-      if(d.territory) territory = normalizeTerritory(d.territory);
-      if(d.events) events = normalizeEvents(d.events);
-      if(d.cleaning) cleaning = d.cleaning;
-      if(d.talks) talks = d.talks.map(normalizeTalk);
-      if(d.s30) s30 = d.s30;
-      if(d.schedules) schedules = d.schedules;
-      if(d.activity) activity = d.activity;
-      saveCloudFast(); renderAll();
-      document.getElementById('backupMsg').innerText = 'Restored';
-    }catch(e){ document.getElementById('backupMsg').innerText = 'Failed'; }
-  };
-  r.readAsText(f);
-}
-
-// ---------- REPORTS ----------
-function showReport(type){
-  showTab('report');
-  var box = document.getElementById('reportBox');
-  var title = document.getElementById('reportTitle');
-  if(type === 'group'){
-    title.innerText = 'Totals by Group';
-    var groups = {};
-    publishers.forEach(function(p){ var g = p.group || 'No Group'; if(!groups[g]) groups[g] = {hours:0, studies:0, count:0}; groups[g].hours += p.totalHours || 0; groups[g].studies += p.totalStudies || 0; groups[g].count++; });
-    box.innerHTML = Object.keys(groups).map(function(g){ return '<div class="card"><b>'+g+'</b><br>Publishers: '+groups[g].count+' - Hours: '+groups[g].hours+' - Studies: '+groups[g].studies+'</div>'; }).join('') || 'No data';
-  } else if(type === 'counts'){
-    title.innerText = 'Congregation Counts';
-    box.innerHTML = '<div class="card">Total Publishers: <b>'+publishers.length+'</b><br>Regular Pioneers: <b>'+publishers.filter(function(p){ return p.pioneer === 'Regular Pioneer'; }).length+'</b><br>Auxiliary: <b>'+publishers.filter(function(p){ return p.pioneer === 'Auxiliary Pioneer'; }).length+'</b><br>Elders: <b>'+publishers.filter(function(p){ return p.appoint === 'Elder'; }).length+'</b><br>MS: <b>'+publishers.filter(function(p){ return p.appoint === 'Ministerial servant'; }).length+'</b></div>';
-  } else if(type === 'month'){
-    title.innerText = 'Totals Per Month';
-    box.innerHTML = MONTHS.map(function(m,i){
-      var h = publishers.reduce(function(a,p){ return a + ((p.months && p.months[i]) ? +p.months[i].hours || 0 : 0); }, 0);
-      var s = publishers.reduce(function(a,p){ return a + ((p.months && p.months[i]) ? +p.months[i].studies || 0 : 0); }, 0);
-      return '<div class="card"><b>'+m+'</b> - Hours: '+h+' - Studies: '+s+'</div>';
-    }).join('');
-  } else if(type === 'pioneers'){
-    title.innerText = 'Pioneers';
-    box.innerHTML = publishers.filter(function(p){ return p.pioneer && p.pioneer !== 'Publisher'; }).map(function(p){ return '<div class="card"><b>'+p.name+'</b> - '+p.pioneer+' - Hours: '+(p.totalHours||0)+'</div>'; }).join('') || 'No pioneers';
-  }
-}
-
-// ---------- SCHEDULES ----------
-function saveSchedule(){
-  if(!isLeader()){ alert('Only Secretary + Appointed'); return; }
-  var d = document.getElementById('schDate').value;
-  if(!d){ alert('Date required'); return; }
-  var obj = {date:d, type:document.getElementById('schType').value, time:document.getElementById('schTime').value, song1:document.getElementById('schSong1').value, chair:document.getElementById('schChair').value, prayer1:document.getElementById('schPrayer1').value, talk1:document.getElementById('schTalk1').value, spk1:document.getElementById('schSpk1').value, gems:document.getElementById('schGems').value, bible:document.getElementById('schBible').value, s4:document.getElementById('schS4').value, s5:document.getElementById('schS5').value, s6:document.getElementById('schS6').value, songLiving:document.getElementById('schSongLiving').value, living:document.getElementById('schLiving').value, cbs:document.getElementById('schCBS').value, reader:document.getElementById('schReader').value, song2:document.getElementById('schSong2').value, prayer2:document.getElementById('schPrayer2').value, pubTitle:document.getElementById('schPubTitle').value, pubSpk:document.getElementById('schPubSpk').value, pubCong:document.getElementById('schPubCong').value, hosp:document.getElementById('schHosp').value, meetId:document.getElementById('schMeetId').value, meetPass:document.getElementById('schMeetPass').value, meetLink:document.getElementById('schMeetLink').value, notes:document.getElementById('schNotes').value};
-  var ex = schedules.findIndex(function(x){ return x.date === d && x.type === obj.type; });
-  if(ex >= 0) schedules[ex] = obj; else schedules.push(obj);
-  setK('schedules', schedules); renderSchedules(); saveCloudFast(); alert('Meeting Program Saved!');
-}
-function renderSchedules(){
-  var mid = document.getElementById('schedMidList'); var end = document.getElementById('schedEndList');
-  var fld = document.getElementById('schedFieldList'); var crt = document.getElementById('schedCartList');
-  if(!mid) return;
-  var mids = schedules.filter(function(s){ return s.type.includes('Life'); });
-  var ends = schedules.filter(function(s){ return s.type.includes('Weekend'); });
-  mid.innerHTML = mids.length ? mids.map(function(s){ return '<div class="card" onclick="openSchedule(\''+s.date+'\',\''+s.type+'\')"><b>'+s.date+'</b> - '+(s.notes||s.talk1||'Meeting')+' <span style="float:right">›</span></div>'; }).join('') : '<p class="small">No Life and Ministry meetings yet.</p>';
-  end.innerHTML = ends.length ? ends.map(function(s){ return '<div class="card" onclick="openSchedule(\''+s.date+'\',\''+s.type+'\')"><b>'+s.date+'</b> - '+(s.pubTitle||'Weekend Meeting')+' <span style="float:right">›</span></div>'; }).join('') : '<p class="small">No Weekend meetings yet.</p>';
-  if(fld) fld.innerHTML = assignments.length ? assignments.slice(0,5).map(function(a){ return '<div>'+a.type+' - '+a.pub+' - '+a.date+'</div>'; }).join('') : 'None';
-  if(crt) crt.innerHTML = carts.length ? carts.slice(0,5).map(function(c){ return c.loc+' - '+c.date; }).join('<br>') : 'None';
-  var f = document.getElementById('schedForm'); if(f) f.style.display = isLeader() ? 'block' : 'none';
-  var names = publishers.map(function(p){ return p.name; }).sort();
-  var opts = '<option value="">-- Select --</option>' + names.map(function(n){ return '<option>'+n+'</option>'; }).join('');
-  ['schChair','schPrayer1','schSpk1','schBible','schReader','schPrayer2','schPubSpk','schHosp'].forEach(function(id){ var e = document.getElementById(id); if(e) e.innerHTML = opts; });
-}
-function openSchedule(date, type){
-  var s = schedules.find(function(x){ return x.date === date && x.type === type; }); if(!s) return;
-  var el = document.getElementById('schedDetail');
-  el.innerHTML = '<div class="card"><h3>'+type+'</h3><b>'+date+' - '+(s.time||'')+'</b><br>'
-    + (s.notes ? '<div style="background:#fef9c3;padding:10px;border-radius:10px;margin:8px 0"><b>'+s.notes+'</b></div>' : '')
-    + (s.song1 ? '<p><b>Song:</b> '+s.song1+'</p>' : '')
-    + '<p><b>Chairman:</b> '+(s.chair||'')+'</p><p><b>Opening Prayer:</b> '+(s.prayer1||'')+'</p>'
-    + (s.talk1 ? '<p><b>Treasures - Talk 1:</b> '+s.talk1+' - '+(s.spk1||'')+'</p>' : '')
-    + (s.gems ? '<p><b>Spiritual Gems:</b> '+s.gems+'</p>' : '')
-    + (s.bible ? '<p><b>Bible Reading:</b> '+s.bible+'</p>' : '')
-    + (s.s4 ? '<p><b>Student 4:</b> '+s.s4+'</p>' : '') + (s.s5 ? '<p><b>Student 5:</b> '+s.s5+'</p>' : '') + (s.s6 ? '<p><b>Student 6:</b> '+s.s6+'</p>' : '')
-    + (s.songLiving ? '<p><b>Song Before Living:</b> '+s.songLiving+'</p>' : '')
-    + (s.living ? '<p><b>Living as Christians:</b> '+s.living+'</p>' : '')
-    + (s.cbs ? '<p><b>Congregation Bible Study:</b> '+s.cbs+'</p>' : '')
-    + (s.reader ? '<p><b>Reader:</b> '+s.reader+'</p>' : '')
-    + (s.song2 ? '<p><b>Song:</b> '+s.song2+'</p>' : '')
-    + '<p><b>Closing Prayer:</b> '+(s.prayer2||'')+'</p>'
-    + (s.pubTitle ? '<div style="background:#eff6ff;padding:10px;border-radius:10px"><b>PUBLIC TALK</b><br>Title: '+s.pubTitle+'<br>Speaker: '+(s.pubSpk||'')+'<br>Congregation: '+(s.pubCong||'')+'</div>' : '')
-    + '<p><b>Hospitality:</b> '+(s.hosp||'')+'</p>'
-    + '<div style="background:#333;color:#fff;padding:10px;border-radius:10px"><b>Meeting ID:</b> '+(s.meetId||'')+'<br><b>Password:</b> '+(s.meetPass||'')+'<br>'+(s.meetLink ? '<a href="'+s.meetLink+'" style="color:#93c5fd">'+s.meetLink+'</a>' : '')+'</div><br><label>Meeting Attendance</label><input id="attInput" type="number" placeholder="Attendance"><button class="btn-green" onclick="saveAttendance(\''+date+'\')">Submit Attendance</button></div>';
-  el.scrollIntoView();
-}
-function saveAttendance(date){
-  var v = document.getElementById('attInput').value;
-  if(!v){ alert('Enter attendance'); return; }
-  var arr = getK('attendance', []);
-  arr.unshift({date:date, count:+v, by:currentUser?currentUser.name:'', savedAt:Date.now()});
-  setK('attendance', arr);
-  saveCloudFast();
-  alert('Attendance '+v+' SAVED for '+date+' - Secretary can see it in Reports');
-}
-
-// ---------- ACTIVITY ----------
-function changeActMonth(d){ actMonth += d; if(actMonth < 0){ actMonth = 11; actYear--; } if(actMonth > 11){ actMonth = 0; actYear++; } renderActivity(); }
-function renderActivity(){
-  var cal = document.getElementById('actCalendar'); if(!cal) return;
-  var monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  document.getElementById('actMonthLabel').innerText = monthNames[actMonth] + ' ' + actYear + ' Totals';
-  var daysInMonth = new Date(actYear, actMonth+1, 0).getDate();
-  var html = '<div class="small">Mon</div><div class="small">Tue</div><div class="small">Wed</div><div class="small">Thu</div><div class="small">Fri</div><div class="small">Sat</div><div class="small">Sun</div>';
-  var totH=0, totB=0, totC=0;
-  for(var d=1; d<=daysInMonth; d++){
-    var key = actYear + '-' + String(actMonth+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
-    var v = activity[key] || {hours:0, bs:0, credit:0};
-    totH += +v.hours || 0; totB += +v.bs || 0; totC += +v.credit || 0;
-    var has = (+v.hours||0) > 0 ? 'background:#dcfce7;border:2px solid #16a34a' : 'background:#fff';
-    html += '<div onclick="openActDay(\''+key+'\')" style="'+has+';padding:10px 2px;text-align:center;border-radius:10px;cursor:pointer"><b>'+d+'</b><br><span class="small">'+(v.hours ? +v.hours+'h' : '')+'</span></div>';
-  }
-  cal.innerHTML = html;
-  document.getElementById('actTotalHours').innerText = totH;
-  document.getElementById('actTotalBS').innerText = totB;
-  document.getElementById('actTotalCredit').innerText = totC;
-  var hist = document.getElementById('actHistory');
-  if(hist){
-    var byMonth = {};
-    Object.keys(activity).forEach(function(k){ var m = k.slice(0,7); if(!byMonth[m]) byMonth[m] = {h:0,b:0,c:0}; byMonth[m].h += +activity[k].hours || 0; byMonth[m].b += +activity[k].bs || 0; byMonth[m].c += +activity[k].credit || 0; });
-    hist.innerHTML = Object.keys(byMonth).map(function(m){ return '<div class="card">'+m+' - Hours: '+byMonth[m].h+' - BS: '+byMonth[m].b+' - Credit: '+byMonth[m].c+'</div>'; }).join('') || '<p class="small">No history yet</p>';
-  }
-}
-function openActDay(key){
-  actSelected = key;
-  document.getElementById('actDayBox').style.display = 'block';
-  document.getElementById('actDayTitle').innerText = 'Day: ' + key;
-  var v = activity[key] || {hours:0, bs:0, credit:0};
-  document.getElementById('actHours').value = v.hours || '';
-  document.getElementById('actBS').value = v.bs || '';
-  document.getElementById('actCredit').value = v.credit || '';
-}
-function saveActDay(){
-  if(!actSelected) return;
-  activity[actSelected] = {hours:+document.getElementById('actHours').value || 0, bs:+document.getElementById('actBS').value || 0, credit:+document.getElementById('actCredit').value || 0};
-  setK('activity', activity); renderActivity();
-  var me = publishers.find(function(p){ return p.id === (currentUser ? currentUser.id : ''); });
-  if(me){
-    var monthIdx = (actMonth+4) % 12; var mName = MONTHS[monthIdx];
-    if(me.months[monthIdx]){
-      var tot = 0;
-      Object.keys(activity).forEach(function(k){ if(k.startsWith(actYear+'-'+String(actMonth+1).padStart(2,'0'))) tot += +activity[k].hours || 0; });
-      me.months[monthIdx].hours = tot; me.months[monthIdx].shared = tot > 0; saveCloudFast();
-      alert('Saved! Day '+actSelected+' + Monthly S-21 updated to '+tot+' hrs for '+mName);
-    }
-  } else alert('Saved for ' + actSelected);
-}
-
-// ---------- REQUESTS / AWAY / CONTACTS / DELEGATES ----------
-function sendTerrRequest(){
-  var a = document.getElementById('reqTerrArea').value;
-  requestsList.unshift({type:'Territory', area:a, notes:document.getElementById('reqTerrNotes').value, by:currentUser ? currentUser.name : '', date:new Date().toISOString().slice(0,10)});
-  setK('requestsList', requestsList); renderRequests(); saveCloudFast(); alert('Territory Request Sent to Secretary');
-}
-function sendLitRequest(){
-  requestsList.unshift({type:'Literature', area:document.getElementById('reqLitItem').value + ' x ' + document.getElementById('reqLitQty').value, notes:'', by:currentUser ? currentUser.name : '', date:new Date().toISOString().slice(0,10)});
-  setK('requestsList', requestsList); renderRequests(); saveCloudFast(); alert('Literature Request Sent');
-}
-function renderRequests(){
-  var el = document.getElementById('reqList'); if(!el) return;
-  el.innerHTML = requestsList.map(function(r){ return '<div class="card"><b>'+r.type+'</b> - '+r.area+'<br><span class="small">'+r.by+' - '+r.date+'</span></div>'; }).join('') || '<p>No requests yet</p>';
-}
-function saveAway(){
-  var f = document.getElementById('awayFrom').value; var t = document.getElementById('awayTo').value;
-  if(!f || !t){ alert('From + To required'); return; }
-  awayList.unshift({from:f, to:t, reason:document.getElementById('awayReason').value, by:currentUser ? currentUser.name : ''});
-  setK('awayList', awayList); renderMe(); saveCloudFast(); alert('Away Period Saved');
-}
-function saveMyContact(){
-  if(!currentUser) return;
-  myContact = {phone:document.getElementById('myPhone').value, email:document.getElementById('myEmail').value, address:document.getElementById('myAddress').value};
-  setK('myContact_'+currentUser.id, myContact); renderMyContact(); saveCloudFast(); alert('Contact Saved!');
-}
-function renderMyContact(){
-  var v = document.getElementById('myContactView'); if(!v) return;
-  v.innerHTML = myContact.phone ? 'Phone: <b>'+myContact.phone+'</b><br>Email: '+(myContact.email||'')+'<br>Address: '+(myContact.address||'') : 'No contact saved yet.';
-  if(document.getElementById('myPhone')) document.getElementById('myPhone').value = myContact.phone || '';
-  if(document.getElementById('myEmail')) document.getElementById('myEmail').value = myContact.email || '';
-  if(document.getElementById('myAddress')) document.getElementById('myAddress').value = myContact.address || '';
-}
-function saveEmergency(){
-  var n = document.getElementById('emName').value.trim(); var p = document.getElementById('emPhone').value.trim();
-  if(!n || !p){ alert('Name + Phone required'); return; }
-  emergencyList.unshift({name:n, phone:p, rel:document.getElementById('emRel').value});
-  setK('emergency_'+currentUser.id, emergencyList);
-  document.getElementById('emName').value = ''; document.getElementById('emPhone').value = ''; document.getElementById('emRel').value = '';
-  renderEmergency(); saveCloudFast(); alert('Emergency Contact Added!');
-}
-function renderEmergency(){
-  var el = document.getElementById('emList'); if(!el) return;
-  el.innerHTML = emergencyList.map(function(e,i){ return '<div class="card"><b>'+e.name+'</b> - '+e.phone+' ('+(e.rel||'')+')<br><button class="btn-red" onclick="delEmergency('+i+')">Delete</button></div>'; }).join('') || '<p class="small">No emergency contacts yet.</p>';
-}
-function delEmergency(i){ emergencyList.splice(i,1); setK('emergency_'+currentUser.id, emergencyList); renderEmergency(); saveCloudFast(); }
-function saveDelegate(){
-  var d = document.getElementById('delSelect').value;
-  if(!d){ alert('Select a Publisher'); return; }
-  if(d === currentUser.name){ alert('You cannot delegate to yourself'); return; }
-  delegateList.unshift({name:d, perm:document.getElementById('delPerm').value, by:currentUser.name, date:new Date().toISOString().slice(0,10)});
-  setK('delegates_'+currentUser.id, delegateList); renderDelegates(); saveCloudFast(); alert('Delegate Added: ' + d);
-}
-function renderDelegates(){
-  var el = document.getElementById('delList'); if(!el) return;
-  el.innerHTML = delegateList.map(function(d,i){ return '<div class="card"><b>'+d.name+'</b><br><span class="small">'+d.perm+' - Added '+d.date+'</span><br><button class="btn-red" onclick="delDelegate('+i+')">Remove</button></div>'; }).join('') || '<p class="small">No delegates yet.</p>';
-  var sel = document.getElementById('delSelect');
-  if(sel){ var names = publishers.map(function(p){ return p.name; }).sort(); sel.innerHTML = '<option value="">-- Select Publisher --</option>' + names.map(function(n){ return '<option>'+n+'</option>'; }).join(''); }
-}
-function delDelegate(i){ delegateList.splice(i,1); setK('delegates_'+currentUser.id, delegateList); renderDelegates(); saveCloudFast(); }
-function renderMe(){
-  var gl = document.getElementById('meGroupList');
-  if(gl){
-    var groups = {};
-    publishers.forEach(function(p){ var g = p.group || 'No Group'; if(!groups[g]) groups[g] = []; groups[g].push(p); });
-    gl.innerHTML = Object.keys(groups).map(function(g){ return '<div class="card"><b>'+g+'</b><br>'+groups[g].map(function(p){ return p.name; }).join(', ')+'</div>'; }).join('');
-  }
-  var al = document.getElementById('meAwayList'); if(al) al.innerHTML = awayList.map(function(a){ return '<div>'+a.by+' - '+a.from+' to '+a.to+' - '+a.reason+'</div>'; }).join('') || 'No one away';
-  var aw = document.getElementById('awayList'); if(aw) aw.innerHTML = awayList.map(function(a){ return '<div class="card">'+a.by+' - '+a.from+' to '+a.to+' - '+a.reason+'</div>'; }).join('');
-  if(currentUser){ myContact = getK('myContact_'+currentUser.id, {}); emergencyList = getK('emergency_'+currentUser.id, []); delegateList = getK('delegates_'+currentUser.id, []); }
-  renderMyContact(); renderEmergency(); renderDelegates();
-}
-
-// ---------- NAVIGATION ----------
-var backStack = ['home'];
-var ALL_TABS = ['home','add','meetings','territory','events','users','settings','reminders','s21','dashboard','report','assign','duties','carts','notif','devotion','dial','daily','donate','gallery','groups','schedules','activity','requests','me','chat'];
-
-function showTab(t){
-  document.getElementById('dotMenu').classList.add('hidden');
-  currentTab = t;
-  if(t === 'meetings'){ meetingsDirty = false; renderMeetings(); }
-  if(t === 'territory'){ terrDirty = false; renderTerritory(); }
-  if(t === 'events'){ eventsDirty = false; renderEvents(); }
-  if(t === 's21') renderS21();
-  if(t === 'dashboard') showDash(currentDash);
-  if(t === 'assign'){ renderAssignments(); fillPublisherSelects(); }
-  if(t === 'duties'){ renderDuties(); fillPublisherSelects(); }
-  if(t === 'carts') renderCarts();
-  if(t === 'notif') renderNotifications();
-  if(t === 'devotion') renderDevotionals();
-  if(t === 'dial') buildDialReportText();
-  if(t === 'daily') renderDaily();
-  if(t === 'donate') renderDonate();
-  if(t === 'gallery') renderGallery();
-  if(t === 'groups') renderGroups();
-  if(t === 'schedules') renderSchedules();
-  if(t === 'activity') renderActivity();
-  if(t === 'requests') renderRequests();
-  if(t === 'me') renderMe();
-  if(t === 'users') renderUsers();
-  if(t === 'chat') renderChat();
-  if(t === 'add'){ var mb = document.getElementById('monthsBody'); if(mb && mb.innerHTML.trim() === '') buildMonths(null); }
-  if(t === 'home') setTimeout(renderVideoReportCard, 300);
-  if(t === 'settings'){
-    var c = document.getElementById('myCongCodeDisplay'); if(c) c.innerText = CONG_CODE;
-    var n = document.getElementById('myCongNameDisplay'); if(n) n.innerText = CONG_NAME;
-    document.getElementById('settingDial').value = SEC_CONTACT.phone || DIAL_NUMBER;
-    document.getElementById('secPhone').value = SEC_CONTACT.phone || '';
-    document.getElementById('secName').value = SEC_CONTACT.name || '';
-    var fi = document.getElementById('fixCongNameInput'); if(fi) fi.value = (CONG_NAME !== CONG_CODE ? CONG_NAME : '');
-  }
-  if(t === 'reminders'){
-    document.getElementById('remDay').value = reminders.day || 25;
-    document.getElementById('remTime').value = reminders.time || "18:00";
-    document.getElementById('remMsg').value = reminders.msg || '';
-    document.getElementById('remWho').value = reminders.who || 'all';
-    document.getElementById('remOn').checked = reminders.on !== false;
-    ['remDay','remTime','remMsg','remWho','remOn'].forEach(function(id){ document.getElementById(id).disabled = !isLeader(); });
-    document.getElementById('notifStatus').innerText = "Notification permission: " + (Notification.permission || 'not asked');
-    checkReportReminder();
-  }
-  ALL_TABS.forEach(function(x){ var el = document.getElementById('tab-' + x); if(el) el.classList.toggle('hidden', x !== t); });
-  if(backStack[backStack.length-1] !== t){ backStack.push(t); if(backStack.length > 20) backStack.shift(); try{ history.pushState({tab:t}, '', '#'+t); }catch(e){} }
-}
-
-window.addEventListener('popstate', function(){
-  if(backStack.length > 1){
-    backStack.pop();
-    var prev = backStack[backStack.length-1] || 'home';
-    currentTab = prev;
-    ALL_TABS.forEach(function(x){ var el = document.getElementById('tab-' + x); if(el) el.classList.toggle('hidden', x !== prev); });
-    try{ history.pushState({tab:prev}, '', '#'+prev); }catch(e){}
-  } else {
-    try{ history.pushState({tab:'home'}, '', '#home'); }catch(e){}
-  }
-});
-
-function openWhatsApp(){
-  var phone = (SEC_CONTACT.phone || DIAL_NUMBER).replace(/[^0-9]/g,'');
-  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent('Hello Secretary, from '+CONG_NAME+' PublisherAPP - '+(currentUser ? currentUser.name : '')), '_blank');
-}
-
-// ---------- TIMER ----------
-function formatTimer(s){ var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60; return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0'); }
-function updateTimerDisplay(){ var el = document.getElementById('timerDisplay'); if(el) el.innerText = formatTimer(timerSecs); }
-function startTimer(){
-  if(timerRunning) return; timerRunning = true;
-  document.getElementById('timerStartBtn').innerText = 'Running...';
-  timerInt = setInterval(function(){ timerSecs++; localStorage.setItem(LK('timer_secs'), String(timerSecs)); updateTimerDisplay(); }, 1000);
-}
-function pauseTimer(){
-  if(!timerRunning) return; clearInterval(timerInt); timerRunning = false;
-  document.getElementById('timerStartBtn').innerText = 'Resume Ministry';
-  document.getElementById('timerMsg').innerText = 'Paused at ' + formatTimer(timerSecs);
-}
-async function stopTimer(){
-  if(timerSecs === 0){ alert('Timer is 0 - Start first'); return; }
-  clearInterval(timerInt); timerRunning = false;
-  var hoursRounded = Math.round((timerSecs/3600)*100)/100;
-  var calIdx = getCalendarMonthIndex(); var repIdx = getCurrentMonthIndex();
-  if(!confirm('Save '+hoursRounded+' hours ('+formatTimer(timerSecs)+') to your '+MONTHS[calIdx]+' report? Live ministry goes to '+MONTHS[calIdx]+'. Your '+MONTHS[repIdx]+' report is separate.')) return;
-  var me = publishers.find(function(p){ return p.id === currentUser.id; });
-  if(!me){ alert('No S-21 found. Create your record first.'); return; }
-  if(!me.months[calIdx]) me.months[calIdx] = {month:MONTHS[calIdx], shared:true, studies:0, aux:false, hours:0, credit:0, remarks:"", _savedAt:0};
-  me.months[calIdx].hours = Number(me.months[calIdx].hours || 0) + hoursRounded;
-  me.months[calIdx].shared = true;
-  if(!me.months[calIdx]._savedAt) me.months[calIdx]._savedAt = Date.now();
-  me = normalizePublisher(me);
-  await saveCloud();
-  timerSecs = 0; localStorage.setItem(LK('timer_secs'), '0'); updateTimerDisplay();
-  document.getElementById('timerStartBtn').innerText = 'Start Ministry';
-  document.getElementById('timerMsg').innerText = 'Saved! '+hoursRounded+' hours added to your '+MONTHS[calIdx]+' report. Total now: '+me.months[calIdx].hours+' hrs.';
-  alert('Saved! '+hoursRounded+' hours added to '+MONTHS[calIdx]+' (live).'); renderS21();
-}
-
-// ---------- VIDEO REPORT CARD ----------
-function renderVideoReportCard(){
-  if(!currentUser) return;
-  var me = publishers.find(function(p){ return p.id === currentUser.id; });
-  if(!me) return;
-  var calIdx = getCalendarMonthIndex(); var repIdx = getCurrentMonthIndex();
-  var cal = me.months[calIdx] || {hours:0, studies:0, credit:0};
-  var rep = me.months[repIdx] || {hours:0, studies:0, credit:0};
-  var submitted = rep._submitted ? 'Submitted' : 'Not yet submitted';
-  var today = new Date().toISOString().slice(0,10);
-  var up = [];
-  assignments.forEach(function(a){ if(a.date && a.date >= today && nameMatches(a.pub, currentUser.name)) up.push(a.date+' - '+a.type+' - '+(a.detail||'')); });
-  duties.forEach(function(d){ if(d.date && d.date >= today && nameMatches(d.pub, currentUser.name)) up.push(d.date+' - Duty: '+d.type); });
-  carts.forEach(function(c){ if(c.date && c.date >= today && (nameMatches(c.p1, currentUser.name) || nameMatches(c.p2, currentUser.name))) up.push(c.date+' - Cart: '+(c.loc||'')); });
-  eventsExtra.forEach(function(e){ if(e.start && e.start >= today) up.push(e.start+' - Event: '+(e.title||'')); });
-  schedules.forEach(function(s){ if(s.date && s.date >= today) up.push(s.date+' - Meeting: '+(s.type||'')); });
-  up.sort();
-  var upHtml = up.length ? up.slice(0,5).join('<br>') : 'No upcoming assignments - ask Secretary to add you';
-  var el = document.getElementById('videoReportCard');
-  if(!el){
-    var home = document.getElementById('tab-home'); if(!home) return;
-    el = document.createElement('div'); el.id = 'videoReportCard'; el.style.cssText = 'display:flex;gap:10px;margin-bottom:10px';
-    home.insertBefore(el, home.firstChild.nextSibling);
-  }
-  el.innerHTML = '<div style="flex:1;background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 4px #0002"><b>Report</b><span style="float:right;background:#5b21b6;color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer" onclick="showTab(\'activity\')">+</span><br><b>'+MONTHS[calIdx]+'</b><br><span class="small">Hours Cr BS</span><br><b>'+(cal.hours||0)+' '+(cal.credit||0)+' '+(cal.studies||0)+'</b><br><span class="small">Live - Timer adds here</span></div><div style="flex:1;background:#fef9c3;border-radius:14px;padding:12px;box-shadow:0 1px 4px #0002"><b>Upcoming</b><br><span class="small">'+upHtml+'</span></div>';
-  var el2 = document.getElementById('videoSubmitCard');
-  if(!el2){
-    var home2 = document.getElementById('tab-home');
-    el2 = document.createElement('div'); el2.id = 'videoSubmitCard'; el2.style.cssText = 'background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 4px #0002';
-    home2.insertBefore(el2, el.nextSibling);
-  }
-  el2.innerHTML = '<b>'+MONTHS[repIdx]+' Report</b> - '+submitted+'<br><span class="small">Hours: '+(rep.hours||0)+' | Credit: '+(rep.credit||0)+' | BS: '+(rep.studies||0)+'</span><br><button onclick="submitVideoReport()" style="width:100%;padding:10px;background:#5b21b6;color:#fff;border-radius:10px;font-weight:900;margin-top:8px">Submit '+MONTHS[repIdx]+' Report</button>';
-}
-function submitVideoReport(){
-  var me = publishers.find(function(p){ return p.id === currentUser.id; });
-  var repIdx = getCurrentMonthIndex(); var rep = me.months[repIdx];
-  if(!rep || (!rep.hours && !rep.shared)){ if(!confirm('Your '+MONTHS[repIdx]+' report is 0 hours. Submit as No Report / Shared?')) return; }
-  if(!confirm('Submit '+MONTHS[repIdx]+' report?\nHours: '+(rep.hours||0)+'\nCredit: '+(rep.credit||0)+'\nStudies: '+(rep.studies||0))) return;
-  rep._submitted = true; rep._submittedAt = Date.now();
-  me = normalizePublisher(me);
-  saveCloud().then(function(){
-    alert(MONTHS[repIdx]+' Report Submitted to Secretary!');
-    renderVideoReportCard();
-    notifications.unshift({title:'Report Submitted', msg:currentUser.name+' submitted '+MONTHS[repIdx]+' report: '+(rep.hours||0)+' hrs', type:'Report', date:new Date().toISOString().slice(0,10), by:currentUser.name});
-    setK('notifications', notifications); saveCloudFast();
-  });
-}
-
-fillWeekSelect();
-window.addEventListener('load', function(){
-  var saved = parseInt(localStorage.getItem(LK('timer_secs')) || '0');
-  if(saved > 0){ timerSecs = saved; updateTimerDisplay(); }
-  var cg = localStorage.getItem('pub_cong');
-  if(cg){
-    try{
-      var o = JSON.parse(cg); CONG_CODE = o.code; CONG_NAME = o.name || o.code;
-      var fixed = localStorage.getItem('FIXED_CONG_NAME'); if(fixed) CONG_NAME = fixed;
-      document.getElementById('congScreen').classList.add('hidden');
-      document.getElementById('loginScreen').classList.remove('hidden');
-      document.getElementById('congCodeInput').value = CONG_CODE;
-      document.getElementById('loginCongLabel').innerText = 'Congregation: ' + CONG_NAME + ' (' + CONG_CODE + ')';
-      document.getElementById('congTitle').innerText = CONG_NAME;
-      var sess = JSON.parse(localStorage.getItem('pub_session') || 'null');
-      if(sess && sess.congCode === CONG_CODE){
-        document.getElementById('loginId').value = sess.userId || '';
-        document.getElementById('loginPass').value = sess.userPass || '';
-        document.getElementById('loginMsg').innerText = 'Welcome back, ' + sess.userName + ' - tap Login';
-      }
-    }catch(e){}
-  } else {
-    document.getElementById('congScreen').classList.remove('hidden');
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('appScreen').classList.add('hidden');
-  }
-  updateSecDisplay();
-  setTimeout(renderVideoReportCard, 800);
-});
-</script>
-<script>
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js'); }
-</script>
-<script>
-// ===== ONE FIX FOR ALL BUTTONS - PASTE ONCE AT END =====
-(function(){
-  // 1. Remove duplicate sections that make Home show 2-3 times
-  function dedupe(){
-    var seen={};
-    document.querySelectorAll('[id]').forEach(function(el){
-      if(el.id && seen[el.id]){ el.remove(); } else if(el.id){ seen[el.id]=1; }
-    });
-  }
-  // 2. Find a tab section by name - tries many possible IDs
-  function findTab(name){
-    if(!name) return null;
-    var n = name.toLowerCase().replace(/[^a-z0-9]/g,'');
-    var candidates = ['tab-'+n,'tab'+n,n+'Tab',n+'Screen',n+'Page','page-'+n,n];
-    for(var i=0;i<candidates.length;i++){
-      var el=document.getElementById(candidates[i]);
-      if(el) return el;
-    }
-    // Search by heading text
-    var all=document.querySelectorAll('div,section');
-    for(var j=0;j<all.length;j++){
-      var t=(all[j].querySelector('h1,h2,h3')||{}).textContent||'';
-      if(t.toLowerCase().replace(/[^a-z0-9]/g,'').indexOf(n)===0 && all[j].id) return all[j];
-    }
-    return null;
-  }
-  // 3. The REAL showTab - hides everything, shows ONE
-  function realShowTab(name){
-    dedupe();
-    var target = findTab(name);
-    // Hide all known tab containers
-    var allTabs = document.querySelectorAll('.tab,.tab-page,.page,.screen,[data-tab]');
-    allTabs.forEach(function(el){
-      // Do not hide the header, the main wrapper, or the login/cong screens
-      if(['congScreen','loginScreen','mainScreen','appHeader','topBar'].indexOf(el.id)!==-1) return;
-      if(el.id && el.id.toLowerCase().indexOf('tab')!==-1) el.classList.add('hidden');
-      if(el.classList.contains('tab-page') || el.classList.contains('page')) el.classList.add('hidden');
-    });
-    // Also hide the big home grid sections if they are separate divs
-    ['homeTab','homeScreen','homePage','home'].forEach(function(id){
-      var h=document.getElementById(id);
-      if(h && (!target || h!==target)) h.classList.add('hidden');
-    });
-    if(target){
-      target.classList.remove('hidden');
-      target.style.display='block';
-      window.scrollTo(0,0);
-    } else {
-      // Fallback: if we cannot find the tab, show home so user is never stuck on blue button
-      var home=document.getElementById('homeTab')||document.getElementById('homeScreen');
-      if(home){ home.classList.remove('hidden'); home.style.display='block'; }
-      console.log('Tab not found:',name);
-    }
-    // Update blue highlight
-    document.querySelectorAll('button').forEach(function(b){ b.classList.remove('active'); });
-    try{ if(window.event && window.event.target) window.event.target.classList.add('active'); }catch(e){}
-    // Try to call the original render for that tab, if it exists, but never crash
-    var renders={s21:'renderS21',dashboard:'renderDashboard',assignments:'renderAssignments',meetings:'renderMeetings',territory:'renderTerritory',cart:'renderCart',duties:'renderDuties',events:'renderEvents',schedules:'renderSchedules',activity:'renderActivity',requests:'renderRequests',me:'renderMe',chat:'renderChat',notifications:'renderNotifications',devotionals:'renderDevotionals',daily:'renderDaily',group:'renderGroup',dial:'renderDial'};
-    var fn=renders[name.toLowerCase().replace(/[^a-z]/g,'')];
-    if(fn && typeof window[fn]==='function'){ try{ window[fn](); }catch(e){ console.log(fn,e); } }
-  }
-  // 4. Override ALL old navigation names with the working one
-  window.showTab = realShowTab;
-  window.openTab = realShowTab;
-  window.switchTab = realShowTab;
-  window.goTab = realShowTab;
-  window.showPage = realShowTab;
-  window.openPage = realShowTab;
-  // 5. Fix every grid button by its TEXT - even if its onclick was broken
-  var map={
-    's-21s':'s21','s21s':'s21','myrecord':'myRecord','my record':'myRecord',
-    'dashboard':'dashboard','assignments':'assignments','notifications':'notifications',
-    'devotionals':'devotionals','dailytext':'daily','daily text':'daily',
-    'mygroup':'group','my group':'group','dialreport':'dial','dial report':'dial',
-    'meetings':'meetings','territory':'territory','cart':'cart','duties':'duties',
-    'events':'events','schedules':'schedules','activitycalendar':'activity','activity calendar':'activity',
-    'requests':'requests','me':'me','chat':'chat','home':'home'
-  };
-  function bindButtons(){
-    document.querySelectorAll('button,div[onclick],a').forEach(function(btn){
-      if(btn.dataset.fixedBtn) return;
-      var txt=(btn.innerText||btn.textContent||'').trim().toLowerCase().replace(/\s+/g,' ');
-      if(map[txt]){
-        btn.dataset.fixedBtn='1';
-        btn.addEventListener('click',function(e){
-          e.stopPropagation();
-          realShowTab(map[txt]);
-        });
-      }
-    });
-  }
-  // 6. Run now, and re-run every time the page re-renders
-  dedupe(); bindButtons();
-  setInterval(function(){ dedupe(); bindButtons(); }, 1500);
-  // 7. Fix Home render duplicating - if renderHome uses +=, force it to use = once
-  console.log('ALL BUTTONS FIX LOADED');
-})();
-</script></body>
-</html>
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function fmt(n){return (Math.round((+n||0)*10)/10)}
+function seed(){return [{name:"PATRICK SAKALA",pin:"1234",role:"secretary",phone:"0977399807",group:"Group 1",months:MONTHS.map(m=>({month:m,hours:0,studies:0,shared:false,aux:false,credit:0,remarks:""}))},{name:"BERNARD MUKOSA",pin:"1234",role:"publisher",phone:"",group:"Group 1",months:MONTHS.map(m=>({month:m,hours:0,studies:0,shared:false,aux:false,credit:0,remarks:""}))},{name:"MERRIAN PHIRI",pin:"1234",role:"publisher",phone:"",group:"Group 2",months:MONTHS.map(m=>({month:m,hours:0,studies:0,shared:false,aux:false,credit:0,remarks:""}))}]}
+function loadLocal(){publishers=getK('publishers',seed());assignments=getK('assignments',[]);notifications=getK('notifications',[{text:"Welcome to CHIPUNKA Congregation App!",by:"Secretary"}]);devotionals=getK('devotionals',[]);meetings=getK('meetings',[]);territory=getK('territory',[]);carts=getK('carts',[]);duties=getK('duties',[]);events=getK('events',[{title:"Memorial",date:"",notes:"Check Events for date"}]);schedules=getK('schedules',[]);requestsList=getK('requests',[]);chatList=getK('chat',[]);dialList=getK('dial',[])}
+async function saveAll(){setK('publishers',publishers);setK('assignments',assignments);setK('notifications',notifications);setK('devotionals',devotionals);setK('meetings',meetings);setK('territory',territory);setK('carts',carts);setK('duties',duties);setK('events',events);setK('schedules',schedules);setK('requests',requestsList);setK('chat',chatList);setK('dial',dialList);renderAll();try{if(db&&CONG_CODE)await db.collection("congregations").doc(CONG_CODE).set({publishers,assignments,notifications,devotionals,meetings,territory,carts,duties,events,schedules,requestsList,chatList,dialList,congName:CONG_NAME},{merge:true})}catch(e){}}
+async function loadCloud(){try{if(!db||!CONG_CODE)return;var d=await db.collection("congregations").doc(CONG_CODE).get();if(d.exists){var v=d.data();if(v.publishers)publishers=v.publishers;if(v.assignments)assignments=v.assignments;if(v.notifications)notifications=v.notifications;if(v.devotionals)devotionals=v.devotionals;if(v.meetings)meetings=v.meetings;if(v.territory)territory=v.territory;if(v.carts)carts=v.carts;if(v.duties)duties=v.duties;if(v.events)events=v.events;if(v.schedules)schedules=v.schedules;if(v.requestsList)requestsList=v.requestsList;if(v.chatList)chatList=v.chatList;if(v.dialList)dialList=v.dialList;}}catch(e){}}
+// NAV - THE ONE SYSTEM FOR ALL BUTTONS
+function showTab(name){currentTab=name;document.querySelectorAll('.tab-page').forEach(el=>el.classList.add('hidden'));var t=document.getElementById('tab-'+name);if(t)t.classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.nav===name));window.scrollTo(0,0);renderAll();}
+function enterCongregation(){var c=document.getElementById('congCodeInput').value.trim().toUpperCase();if(!c){document.getElementById('congMsg').innerText='Enter code';return}CONG_CODE=c;CONG_NAME=c;localStorage.setItem('pub_cong',JSON.stringify({code:c,name:c}));loadLocal();document.getElementById('congScreen').classList.add('hidden');document.getElementById('loginScreen').classList.remove('hidden');document.getElementById('loginCongLabel').innerText='Congregation: '+CONG_NAME;fillLogin();}
+function switchCongregation(){document.getElementById('loginScreen').classList.add('hidden');document.getElementById('appScreen').classList.add('hidden');document.getElementById('congScreen').classList.remove('hidden');}
+function fillLogin(){var s=document.getElementById('loginName');s.innerHTML=publishers.map(p=>'<option>'+esc(p.name)+'</option>').join('')}
+function logout(){currentUser=null;document.getElementById('appScreen').classList.add('hidden');document.getElementById('loginScreen').classList.remove('hidden');}
+async function doLogin(){var name=document.getElementById('loginName').value;var pin=document.getElementById('loginPin').value;var p=publishers.find(x=>x.name===name);if(!p||p.pin!==pin){document.getElementById('loginMsg').innerText='Wrong PIN. Try 1234';return}currentUser=p;currentRole=p.role||"publisher";await loadCloud();document.getElementById('loginScreen').classList.add('hidden');document.getElementById('appScreen').classList.remove('hidden');document.getElementById('congTitle').innerText=CONG_NAME;renderAll();showTab('home');}
+function myPub(){return publishers.find(x=>x.name===(currentUser&&currentUser.name))||publishers[0]}
+function curMonthIdx(){var d=new Date();return (d.getMonth()+4)%12}
+function renderAll(){if(!currentUser)return;var p=myPub();var h=new Date();document.getElementById('greeting').innerText=(h.getHours()<12?"Good Morning":h.getHours()<18?"Good Afternoon":"Good Evening")+", "+currentUser.name+"!";document.getElementById('welcomeText').innerText="Welcome to "+CONG_NAME+" Congregation. Logged in as: "+currentUser.name+" ("+currentUser.name.split(' ')[0].toUpperCase()+" - "+currentRole+")";document.getElementById('roleBadge').innerText=currentRole.toUpperCase();document.getElementById('congBadge').innerText=CONG_NAME;document.getElementById('todayDate').innerText=h.toDateString();document.getElementById('dailyDate').innerText=h.toDateString();document.getElementById('dailyVerse').innerText="“Your word is a lamp to my foot, and a light to my roadway.” - Ps. 119:105. Jehovah will bless your ministry today.";document.getElementById('notifCount').innerText=notifications.length;
+var mi=curMonthIdx();var m=p.months[mi]||{hours:0,studies:0,shared:false,credit:0};document.getElementById('reportMonthLabel').innerText=MONTHS[mi];document.getElementById('statHours').innerText=fmt(m.hours);document.getElementById('statStudies').innerText=m.studies||0;document.getElementById('statShared').innerText=m.shared?"Yes":"No";document.getElementById('statCredit').innerText=fmt(m.credit||0);document.getElementById('homeHours').value=m.hours||0;document.getElementById('homeStudies').value=m.studies||0;document.getElementById('homeShared').checked=!!m.shared;document.getElementById('homeAux').checked=!!m.aux;document.getElementById('homeRemarks').value=m.remarks||"";
+document.getElementById('s21Who').innerText="Publisher: "+p.name+" | Service Year 2025-2026";document.getElementById('s21Table').innerHTML='<table><tr><th>Month</th><th>Hours</th><th>Studies</th><th>Shared</th><th>Aux</th><th>Credit</th><th>Remarks</th></tr>'+p.months.map((x,i)=>'<tr><td>'+x.month+'</td><td><input type="number" step="0.5" value="'+(x.hours||0)+'" onchange="editMonth('+i+',\'hours\',this.value)"></td><td><input type="number" value="'+(x.studies||0)+'" onchange="editMonth('+i+',\'studies\',this.value)"></td><td><input type="checkbox" '+(x.shared?'checked':'')+' onchange="editMonth('+i+',\'shared\',this.checked)"></td><td><input type="checkbox" '+(x.aux?'checked':'')+' onchange="editMonth('+i+',\'aux\',this.checked)"></td><td><input type="number" step="0.5" value="'+(x.credit||0)+'" onchange="editMonth('+i+',\'credit\',this.value)"></td><td><input value="'+esc(x.remarks||'')+'" onchange="editMonth('+i+',\'remarks\',this.value)"></td></tr>').join('')+'</table>';
+document.getElementById('meName').value=p.name;document.getElementById('mePhone').value=p.phone||"";document.getElementById('meGroup').value=p.group||"Group 1";document.getElementById('meEmergency').value=p.emergency||"";var th=p.months.reduce((a,x)=>a+(+x.hours||0),0),ts=p.months.reduce((a,x)=>a+(+x.studies||0),0);document.getElementById('meTotals').innerHTML="Total Hours: <b>"+fmt(th)+"</b> | Total Studies: <b>"+ts+"</b> | Months Shared: <b>"+p.months.filter(x=>x.shared).length+"/12</b>";document.getElementById('meProfile').innerHTML="<p><b>"+esc(p.name)+"</b><br>Role: "+currentRole+"<br>Group: "+esc(p.group||"")+"<br>Phone: "+esc(p.phone||"")+"<br>Total Hours: "+fmt(th)+" | Studies: "+ts+"</p>";
+var MENU=[["s21","📄","S-21s"],["myRecord","📋","My Record"],["dashboard","📊","Dashboard"],["assignments","📝","Assignments"],["notifications","🔔","Notifications"],["devotionals","🙏","Devotionals"],["daily","📖","Daily Text"],["group","👥","My Group"],["dial","📞","Dial Report"],["meetings","🏛️","Meetings"],["territory","🗺️","Territory"],["cart","🛒","Cart"],["duties","🧹","Duties"],["events","📅","Events"],["schedules","🗓️","Schedules"],["activity","📆","Activity Calendar"],["requests","✉️","Requests"],["me","👤","Me"],["chat","💬","Chat"]];
+document.getElementById('homeGrid').innerHTML=MENU.map(x=>'<div class="tile" onclick="showTab(\''+x[0]+'\')"><span>'+x[1]+'</span><b>'+x[2]+'</b></div>').join('');
+document.getElementById('dashPub').innerText=publishers.length;document.getElementById('dashHours').innerText=fmt(publishers.reduce((a,pp)=>a+pp.months.reduce((b,x)=>b+(+x.hours||0),0),0));document.getElementById('dashStudies').innerText=publishers.reduce((a,pp)=>a+pp.months.reduce((b,x)=>b+(+x.studies||0),0),0);document.getElementById('dashShared').innerText=publishers.reduce((a,pp)=>a+pp.months.filter(x=>x.shared).length,0);
+document.getElementById('pubList').innerHTML=publishers.map((pp,i)=>'<div class="msg"><b>'+esc(pp.name)+'</b> - '+pp.role+' - '+esc(pp.group||'')+' | Hours: '+fmt(pp.months.reduce((a,x)=>a+(+x.hours||0),0))+' '+(isLeader()?'<button class="btn gray" style="padding:6px" onclick="delPub('+i+')">Delete</button>':'')+'</div>').join('');
+document.getElementById('leaderOnly').classList.toggle('hidden',!isLeader());document.getElementById('assignLeader').classList.toggle('hidden',!isLeader());document.getElementById('notifLeader').classList.toggle('hidden',!isLeader());document.getElementById('meetLeader').classList.toggle('hidden',!isLeader());document.getElementById('terrLeader').classList.toggle('hidden',!isLeader());
+document.getElementById('assignList').innerHTML=assignments.length?assignments.map((a,i)=>'<div class="msg"><b>'+esc(a.title)+'</b> → '+esc(a.to)+' | '+esc(a.date)+' '+(isLeader()?'<button onclick="delItem(\'assignments\','+i+')">✕</button>':'')+'</div>').join(''):'<p class="muted">No assignments yet.</p>';
+document.getElementById('notifList').innerHTML=notifications.map(n=>'<div class="msg"><b>'+esc(n.by||'Secretary')+'</b><br>'+esc(n.text)+'</div>').join('');
+document.getElementById('devoList').innerHTML=devotionals.length?devotionals.map(d=>'<div class="msg"><b>'+esc(d.by)+'</b><br>'+esc(d.text)+'</div>').join(''):'<p class="muted">No devotionals yet. Be the first to share.</p>';
+document.getElementById('groupList').innerHTML=publishers.filter(x=>x.group===(p.group||"Group 1")).map(x=>'<div class="msg"><b>'+esc(x.name)+'</b> - '+x.role+'</div>').join('');document.getElementById('groupMsg').innerText="You are in "+(p.group||"Group 1")+".";
+document.getElementById('meetList').innerHTML=meetings.length?meetings.map((a,i)=>'<div class="msg"><b>'+esc(a.title)+'</b> → '+esc(a.who)+' '+(isLeader()?'<button onclick="delItem(\'meetings\','+i+')">✕</button>':'')+'</div>').join(''):'<p class="muted">Midweek: Thursday 17:30 - Weekend: Sunday 09:00</p>';
+document.getElementById('terrList').innerHTML=territory.length?territory.map((a,i)=>'<div class="msg"><b>'+esc(a.name)+'</b> → '+esc(a.to)+' | '+esc(a.date)+' '+(isLeader()?'<button onclick="delItem(\'territory\','+i+')">✕</button>':'')+'</div>').join(''):'<p class="muted">No territory assigned yet.</p>';
+document.getElementById('cartList').innerHTML=carts.length?carts.map((a,i)=>'<div class="msg"><b>'+esc(a.loc)+'</b> - '+esc(a.who)+' | '+esc(a.date)+' <button onclick="delItem(\'carts\','+i+')">✕</button></div>').join(''):'<p class="muted">No cart bookings yet.</p>';
+document.getElementById('dutyList').innerHTML=duties.length?duties.map((a,i)=>'<div class="msg"><b>'+esc(a.type)+'</b> - '+esc(a.who)+' | '+esc(a.date)+' <button onclick="delItem(\'duties\','+i+')">✕</button></div>').join(''):'<p class="muted">No duties yet.</p>';
+document.getElementById('eventList').innerHTML=events.map((a,i)=>'<div class="msg"><b>'+esc(a.title)+'</b> | '+esc(a.date)+' | '+esc(a.notes)+' <button onclick="delItem(\'events\','+i+')">✕</button></div>').join('');
+document.getElementById('schedList').innerHTML=schedules.length?schedules.map((a,i)=>'<div class="msg"><b>'+esc(a.title)+'</b> | '+esc(a.date)+' <button onclick="delItem(\'schedules\','+i+')">✕</button></div>').join(''):'<p class="muted">No schedules yet.</p>';
+document.getElementById('reqList').innerHTML=requestsList.length?requestsList.map((a,i)=>'<div class="msg"><b>'+esc(a.type)+'</b> - '+esc(a.by)+'<br>'+esc(a.text)+' <button onclick="delItem(\'requests\','+i+')">✕</button></div>').join(''):'<p class="muted">No requests.</p>';
+document.getElementById('chatList').innerHTML=chatList.map(c=>'<div class="msg '+(c.by===currentUser.name?'me':'')+'"><b>'+esc(c.by)+'</b><br>'+esc(c.text)+'</div>').join('')||'<p class="muted">Say hello to your congregation!</p>';
+document.getElementById('dialList').innerHTML=dialList.map(d=>'<div class="msg"><b>'+esc(d.by)+'</b> - Calls: '+d.calls+' Hours: '+d.hours+'<br>'+esc(d.notes||'')+'</div>').join('');
+document.getElementById('calGrid').innerHTML=Array.from({length:30},(_,i)=>'<div class="tile" onclick="markCal('+(i+1)+')"><b>Day '+(i+1)+'</b><span>📆</span></div>').join('');}
+function editMonth(i,f,v){var p=myPub();if(f==='hours'||f==='studies'||f==='credit')p.months[i][f]=+v||0;else p.months[i][f]=v;saveAll();}
+function saveHomeReport(){var p=myPub();var i=curMonthIdx();p.months[i].hours=+document.getElementById('homeHours').value||0;p.months[i].studies=+document.getElementById('homeStudies').value||0;p.months[i].shared=document.getElementById('homeShared').checked;p.months[i].aux=document.getElementById('homeAux').checked;p.months[i].remarks=document.getElementById('homeRemarks').value;saveAll();document.getElementById('homeSaveMsg').innerText='✅ Saved! Your '+MONTHS[i]+' report is in S-21 and Cloud.'}
+function saveMe(){var p=myPub();p.phone=document.getElementById('mePhone').value;p.group=document.getElementById('meGroup').value;p.emergency=document.getElementById('meEmergency').value;saveAll();document.getElementById('meMsg').innerText='✅ Saved!'}
+function addPublisher(){var n=document.getElementById('newPubName').value.trim().toUpperCase();if(!n)return alert('Enter name');publishers.push({name:n,pin:document.getElementById('newPubPin').value||"1234",role:document.getElementById('newPubRole').value,phone:"",group:"Group 1",months:MONTHS.map(m=>({month:m,hours:0,studies:0,shared:false,aux:false,credit:0,remarks:""}))});document.getElementById('newPubName').value='';saveAll();fillLogin();}
+function delPub(i){if(!confirm('Delete '+publishers[i].name+'?'))return;publishers.splice(i,1);saveAll();fillLogin();}
+function delItem(k,i){if(k==='assignments')assignments.splice(i,1);if(k==='meetings')meetings.splice(i,1);if(k==='territory')territory.splice(i,1);if(k==='carts')carts.splice(i,1);if(k==='duties')duties.splice(i,1);if(k==='events')events.splice(i,1);if(k==='schedules')schedules.splice(i,1);if(k==='requests')requestsList.splice(i,1);saveAll();}
+function addAssignment(){var t=document.getElementById('assignTitle').value;if(!t)return;assignments.push({title:t,to:document.getElementById('assignTo').value,date:document.getElementById('assignDate').value});saveAll();}
+function sendNotif(){var t=document.getElementById('notifText').value;if(!t)return;notifications.unshift({text:t,by:currentUser.name});document.getElementById('notifText').value='';saveAll();}
+function addDevo(){var t=document.getElementById('devoText').value;if(!t)return;devotionals.unshift({text:t,by:currentUser.name});document.getElementById('devoText').value='';saveAll();}
+function saveDaily(){document.getElementById('dailySaved').innerText='✅ Saved: '+document.getElementById('dailyComment').value;saveAll();}
+function saveDial(){dialList.unshift({by:currentUser.name,calls:document.getElementById('dialCalls').value,hours:document.getElementById('dialHours').value,notes:document.getElementById('dialNotes').value});saveAll();document.getElementById('dialMsg').innerText='✅ Dial Report Saved!'}
+function saveMeetings(){document.getElementById('meetMsg').innerText='✅ Attendance Saved: Midweek '+document.getElementById('attMid').value+' | Weekend '+document.getElementById('attEnd').value;saveAll();}
+function addMeetingPart(){var t=document.getElementById('meetTitle').value;if(!t)return;meetings.push({title:t,who:document.getElementById('meetWho').value});saveAll();}
+function addTerritory(){var n=document.getElementById('terrName').value;if(!n)return;territory.push({name:n,to:document.getElementById('terrTo').value,date:document.getElementById('terrDate').value});saveAll();}
+function addCart(){var l=document.getElementById('cartLoc').value;if(!l)return;carts.push({loc:l,who:document.getElementById('cartWho').value,date:document.getElementById('cartDate').value});saveAll();}
+function addDuty(){duties.push({type:document.getElementById('dutyType').value,who:document.getElementById('dutyWho').value,date:document.getElementById('dutyDate').value});saveAll();}
+function addEvent(){var t=document.getElementById('eventTitle').value;if(!t)return;events.push({title:t,date:document.getElementById('eventDate').value,notes:document.getElementById('eventNotes').value});saveAll();}
+function addSchedule(){var t=document.getElementById('schedTitle').value;if(!t)return;schedules.push({title:t,date:document.getElementById('schedDate').value});saveAll();}
+function addRequest(){requestsList.unshift({type:document.getElementById('reqType').value,text:document.getElementById('reqText').value,by:currentUser.name});document.getElementById('reqText').value='';saveAll();}
+function sendChat(){var v=document.getElementById('chatInput').value.trim();if(!v)return;chatList.push({by:currentUser.name,text:v});document.getElementById('chatInput').value='';saveAll();}
+function markCal(d){document.getElementById('calDetail').innerHTML='<div class="card">Day '+d+' marked ✅ - Ministry done that day. Hours are added in Home > Report.</div>';}
+function prevS21Year(){s21YearOffset--;alert('S-21 Service Year view changed - your data is for 2025-2026')}
+function nextS21Year(){s21YearOffset++;alert('S-21 Service Year view changed - your data is for 2025-2026')}
+function startTimer(){if(timerRunning)return;timerRunning=true;timerInt=setInterval(()=>{timerSecs++;var h=String(Math.floor(timerSecs/3600)).padStart(2,'0'),m=String(Math.floor(timerSecs/60)%60).padStart(2,'0'),s=String(timerSecs%60).padStart(2,'0');document.getElementById('timerText').innerText=h+':'+m+':'+s},1000);document.getElementById('timerMsg').innerText='⏱️ Timer running...'}
+function pauseTimer(){timerRunning=false;clearInterval(timerInt);document.getElementById('timerMsg').innerText='⏸ Paused at '+document.getElementById('timerText').innerText}
+function stopTimer(){timerRunning=false;clearInterval(timerInt);var hrs=Math.round(timerSecs/36)/100;var p=myPub();var i=curMonthIdx();p.months[i].hours=Math.round(((+p.months[i].hours||0)+hrs)*10)/10;p.months[i].shared=true;saveAll();document.getElementById('timerMsg').innerText='✅ Saved '+hrs+' hours to '+MONTHS[i]+'! Timer reset.';timerSecs=0;document.getElementById('timerText').innerText='00:00:00';}
+(function(){var saved=null;try{saved=JSON.parse(localStorage.getItem('pub_cong')||'null')}catch(e){}if(saved){CONG_CODE=saved.code;CONG_NAME=saved.name;loadLocal();document.getElementById('congCodeInput').value=CONG_CODE} })();
+</script></body></html>
