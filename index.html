@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PublisherAPP</title>
-<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:#f1f5f9;padding-bottom:80px}header{background:#1e3a8a;color:#fff;padding:12px;text-align:center;position:sticky;top:0;z-index:10}header h2{margin:0;font-size:20px}.card{background:#fff;border-radius:14px;padding:12px;margin:10px;box-shadow:0 1px 4px #0002}.hidden{display:none!important}label{display:block;font-size:12px;font-weight:700;margin:8px 0 3px}input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}button{padding:11px;border:0;border-radius:10px;font-weight:800;cursor:pointer;margin:4px 0;font-size:14px}.btn-green{background:#16a34a;color:#fff}.btn-blue{background:#2563eb;color:#fff}.btn-red{background:#dc2626;color:#fff}.btn-gray{background:#e2e8f0}.small{font-size:12px;color:#475569}.status-avail{background:#dcfce7;padding:3px 8px;border-radius:20px;font-size:12px}.status-assigned{background:#fee2e2;padding:3px 8px;border-radius:20px;font-size:12px}.notifUnread{border-left:5px solid #dc2626}.topbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px;background:#fff;position:sticky;top:52px;z-index:9}.topbar button{padding:8px 10px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:6px;text-align:left}#printArea{display:none}#dotMenu{position:fixed;right:10px;top:60px;background:#fff;border-radius:12px;box-shadow:0 4px 20px #0003;padding:10px;z-index:999;width:230px}#dotMenu button{width:100%;text-align:left;background:#f8fafc}</style></head>
+<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:#f1f5f9;padding-bottom:80px}header{background:#1e3a8a;color:#fff;padding:12px;text-align:center;position:sticky;top:0;z-index:10}header h2{margin:0;font-size:20px}.card{background:#fff;border-radius:14px;padding:12px;margin:10px;box-shadow:0 1px 4px #0002}.hidden{display:none!important}label{display:block;font-size:12px;font-weight:700;margin:8px 0 3px}input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}button{padding:11px;border:0;border-radius:10px;font-weight:800;cursor:pointer;margin:4px 0;font-size:14px}.btn-green{background:#16a34a;color:#fff}.btn-blue{background:#2563eb;color:#fff}.btn-red{background:#dc2626;color:#fff}.btn-gray{background:#e2e8f0}.small{font-size:12px;color:#475569}.status-avail{background:#dcfce7;padding:3px 8px;border-radius:20px;font-size:12px}.status-assigned{background:#fee2e2;padding:3px 8px;border-radius:20px;font-size:12px}.notifUnread{border-left:5px solid #dc2626}.topbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px;background:#fff;position:sticky;top:52px;z-index:9}.topbar button{padding:8px 10px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:6px;text-align:left}#printArea{display:none}#dotMenu{position:fixed;right:10px;top:60px;background:#fff;border-radius:12px;box-shadow:0 4px 20px #0003;padding:10px;z-index:999;width:230px}#dotMenu button{width:100%;text-align:left;background:#f8fafc}/* FIX MENU - MAKE IT SCROLL */
+.menu{
+  max-height:75vh !important;
+  overflow-y:auto !important;
+  top:60px !important;
+  bottom:auto !important;
+  -webkit-overflow-scrolling:touch;
+}
+.nav-menu, .dropdown, .side-menu{
+  max-height:75vh !important;
+  overflow-y:auto !important;
+}</style></head>
 <body>
 <header><h2 id="congTitle">🏛️ PublisherAPP</h2><p id="whoLine" style="font-size:12px"></p><button onclick="toggleDotMenu()" style="background:#fff;color:#111;float:right;margin-top:-28px">⋮ Menu <span id="dotNotifCount"></span></button></header>
 <div id="dotMenu" class="hidden"><button onclick="showTab('home')">🏠 Home</button><button onclick="showTab('add')">📝 My Report / S-21</button><button onclick="showTab('s21')">📚 Publishers - S-21</button><button onclick="showTab('dashboard')">📊 Dashboard</button><button onclick="showTab('assign')">📌 Assignments</button><button onclick="showTab('duties')">🧹 Duties</button><button onclick="showTab('carts')">🛒 Carts</button><button onclick="showTab('schedules')">📅 Meeting Programs</button><button onclick="showTab('territory')">🗺️ Territory</button><button onclick="showTab('meetings')">🏛️ Meetings / Attendance</button><button onclick="showTab('events')">🎉 Events</button><button onclick="showTab('notif')">🔔 Notifications <span id="bellBadge"></span></button><button onclick="showTab('devotion')">📖 Devotion</button><button onclick="showTab('dial')">📞 Dial / SMS Report</button><button onclick="showTab('daily')">🌅 Daily Text</button><button onclick="showTab('donate')">💰 Donations</button><button onclick="showTab('gallery')">🖼️ Gallery</button><button onclick="showTab('groups')">👥 Groups</button><button onclick="showTab('activity')">⏱️ Field Service Activity</button><button onclick="showTab('requests')">📩 Requests</button><button onclick="showTab('me')">👤 Me</button><button onclick="showTab('users')">🔐 Users / Logins</button><button onclick="showTab('reminders')">⏰ Reminders</button><button onclick="showTab('settings')">⚙️ Settings</button><button onclick="logout()" class="btn-red">🚪 Logout</button></div>
@@ -235,7 +246,46 @@ function renderVideoReportCard(){if(!currentUser)return;var me=publishers.find(f
 function submitVideoReport(){var me=publishers.find(function(p){return p.id===currentUser.id});if(!me)return;var repIdx=getCurrentMonthIndex();var rep=me.months[repIdx];if(!rep||(!rep.hours&&!rep.shared)){if(!confirm('Your '+MONTHS[repIdx]+' report is 0 hours. Submit as No Report / Shared?'))return}if(!confirm('Submit '+MONTHS[repIdx]+' report?\nHours: '+(rep.hours||0)+'\nCredit: '+(rep.credit||0)+'\nStudies: '+(rep.studies||0)))return;rep._submitted=true;rep._submittedAt=Date.now();me=normalizePublisher(me);saveCloud().then(function(){alert(MONTHS[repIdx]+' Report Submitted to Secretary!');renderVideoReportCard();notifications.unshift({title:'Report Submitted',msg:currentUser.name+' submitted '+MONTHS[repIdx]+' report: '+(rep.hours||0)+' hrs',type:'Report',date:new Date().toISOString().slice(0,10),by:currentUser.name,created:Date.now(),read:false});saveCloudFast()})}
 fillWeekSelect();
 window.addEventListener('load',function(){var saved=parseInt(localStorage.getItem(LK('timer_secs'))||'0');if(saved>0){timerSecs=saved;updateTimerDisplay()}var cg=localStorage.getItem('pub_cong');if(cg){try{var o=JSON.parse(cg);CONG_CODE=o.code;CONG_NAME=o.name||o.code;var fixed=localStorage.getItem('FIXED_CONG_NAME');if(fixed)CONG_NAME=fixed;document.getElementById('congScreen').classList.add('hidden');document.getElementById('loginScreen').classList.remove('hidden');document.getElementById('congCodeInput').value=CONG_CODE;document.getElementById('loginCongLabel').innerText='Congregation: '+CONG_NAME+' ('+CONG_CODE+')';document.getElementById('congTitle').innerText=CONG_NAME;var sess=JSON.parse(localStorage.getItem('pub_session')||'null');if(sess&&sess.congCode===CONG_CODE){document.getElementById('loginId').value=sess.userId||'';document.getElementById('loginPass').value=sess.userPass||'';document.getElementById('loginMsg').innerText='Welcome back, '+sess.userName+' - tap Login'}}catch(e){}}else{document.getElementById('congScreen').classList.remove('hidden');document.getElementById('loginScreen').classList.add('hidden');document.getElementById('appScreen').classList.add('hidden')}updateSecDisplay();setTimeout(renderVideoReportCard,800)});
-</script>
+// MY WEEK - NW WAY - override old one
+window.renderMyWeek = function(){
+  let box = document.getElementById('myWeekBox');
+  if(!box || !currentUser) return;
+  function norm(s){ return (s||'').toString().toLowerCase().replace(/[^a-z]/g,''); }
+  let me = norm(currentUser.name);
+  let first = (currentUser.name||'').toString().toLowerCase().split(' ')[0];
+  function isMe(s){
+    let n = norm(s);
+    if(!n || !me) return false;
+    if(n === me) return true;
+    if(n.includes(me) || me.includes(n)) return true;
+    if(n.includes(norm(first)) && first.length > 2) return true;
+    return false;
+  }
+  let myAssign = (typeof assignments !== 'undefined' ? assignments : []).filter(a => isMe(a.pub||a.publisher||a.name||a.assignedTo||a.person||''));
+  let myTalks = (typeof talks !== 'undefined' ? talks : []).filter(t => isMe(t.speaker||t.pub||t.name||''));
+  let myClean = (typeof cleaning !== 'undefined' ? cleaning : []).filter(c => isMe(c.people||c.group||c.name||c.team||''));
+  let myCarts = (typeof carts !== 'undefined' ? carts : []).filter(c => isMe(c.p1) || isMe(c.p2));
+  let myDuties = (typeof duties !== 'undefined' ? duties : []).filter(d => isMe(d.person||d.pub||d.name||d.assignedTo||''));
+
+  // NW way: ALWAYS show box, never hide it, so you know it is working
+  box.style.display = 'block';
+  let html = '<b>📌 MY WEEK - ' + currentUser.name + '</b><br><span class="small">Only your assignments for this week</span><br><br>';
+  if(!myAssign.length && !myTalks.length && !myClean.length && !myCarts.length && !myDuties.length){
+    html += '✅ No assignments this week - you are free.<br><span class="small">If Secretary assigns you, it will appear here automatically.</span>';
+  }
+  myAssign.forEach(a => { html += '📌 ' + (a.type||'Assignment') + ' - ' + (a.date||a.week||'') + ' ' + (a.detail||a.title||'') + '<br>'; });
+  myTalks.forEach(t => { html += '🎤 Talk ' + (t.num||'') + ' - ' + (t.title||'') + ' - ' + (t.date||'') + '<br>'; });
+  myDuties.forEach(x => { html += '🔊 Duty - ' + (x.role||x.type||'') + ' - ' + (x.date||x.week||'') + '<br>'; });
+  myClean.forEach(c => { html += '🧹 Cleaning - ' + (c.week||c.date||'') + ' - ' + (c.area||'') + '<br>'; });
+  myCarts.forEach(c => { html += '🛒 Cart - ' + (c.loc||'') + ' - ' + (c.date||'') + ' ' + (c.shift||'') + '<br>'; });
+  box.innerHTML = html;
+};
+// Make sure My Week runs after login and after data loads
+let oldRenderMyWeekCaller = window.renderMyWeek;
+if(window.renderAssignments){
+  let oldRA = window.renderAssignments;
+  window.renderAssignments = function(){ oldRA(); window.renderMyWeek(); };
+}</script>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js')}
 </script>
