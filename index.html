@@ -278,7 +278,32 @@ function saveFixCongName(){
   document.getElementById('congTitle').innerText = CONG_NAME;
   saveCloudFast().then(function(){ alert('Saved! Top now shows: ' + CONG_NAME); });
 }
-
+function fillFormForPublisher(name){
+  if(!name) return;
+  try{
+    // Find this publisher in the list
+    var found = null;
+    for(var i=0;i<publishers.length;i++){
+      if(publishers[i] && publishers[i].name && publishers[i].name.toLowerCase().trim() === name.toLowerCase().trim()){ found = publishers[i]; break; }
+    }
+    // Remember who is logged in for S-21
+    window.currentS21Publisher = name;
+    window.currentS21Data = found || null;
+    // If S-21 name field exists, fill it
+    var nameEl = document.getElementById('s21Name') || document.getElementById('s21PublisherName');
+    if(nameEl) nameEl.value = name;
+    // If there is a publisher dropdown, select this publisher
+    var sel = document.getElementById('s21PublisherSelect') || document.getElementById('publisherSelect');
+    if(sel){
+      for(var j=0;j<sel.options.length;j++){
+        if(sel.options[j].text.toLowerCase().trim() === name.toLowerCase().trim()){ sel.selectedIndex = j; break; }
+      }
+    }
+    // If S-21 render exists, refresh it
+    if(typeof renderS21 === 'function'){ try{ renderS21(); }catch(e){} }
+    if(typeof renderMe === 'function'){ try{ renderMe(); }catch(e){} }
+  }catch(e){ console.log('fillFormForPublisher error', e); }
+} 
 async function doLogin(){
   var id = document.getElementById('loginId').value.trim().toUpperCase();
   var pass = document.getElementById('loginPass').value.trim();
