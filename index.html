@@ -120,7 +120,45 @@ table input,table select{padding:6px;margin:0;font-size:13px}
 <button onclick="showTab('chat')">💬<b>Chat</b></button>
 </div>
 <div id="homeCounts" class="small" style="margin-top:10px"></div><button class="btn-green" onclick="openWhatsApp()" style="width:100%;margin-top:10px">💬 WhatsApp Secretary</button></div>
-// ---------- DATA ----------
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+var MONTHS=["September","October","November","December","January","February","March","April","May","June","July","August"];
+var LOCK_MS=8*60*60*1000; var DIAL_NUMBER="0977399807";
+var CONG_CODE="",CONG_NAME="",currentUser=null,currentRole="",currentTab="home",currentDash="cleaning",currentTalkTab="local";
+var publishers=[],users=[],cleaning=[],s30={},talks=[],avFiles=[],cleanFiles=[],s30Files=[],talkFiles=[],assignments=[],notifications=[],devotionals=[],meetings={},territory={},events={},reminders={},carts=[],duties=[],eventsExtra=[];
+var SEC_CONTACT={phone:"0977399807",name:"Secretary"};
+var meetingsDirty=false,terrDirty=false,eventsDirty=false,currentPic="",tempCleanPeople=[],timerSecs=0,timerInt=null,timerRunning=false;
+var schedules=[],activity={},requestsList=[],awayList=[]; var actYear=new Date().getFullYear(); var actMonth=new Date().getMonth(); var actSelected='';
+var myContact={},emergencyList=[],delegateList=[];
+var firebaseConfig={apiKey:"AIzaSyBobbLJmK7HbdPlN7bNhFP9flkhafvkapA",authDomain:"publisherapp-f38af.firebaseapp.com",projectId:"publisherapp-f38af",storageBucket:"publisherapp-f38af.firebasestorage.app",messagingSenderId:"8811787300",appId:"1:8811787300:web:b3604bc37bc1fa809f54b1",measurementId:"G-EJGZJWE211"};
+try{firebase.initializeApp(firebaseConfig)}catch(e){} var db=null; try{db=firebase.firestore()}catch(e){}
+function getDocRef(){return db.collection("congregations").doc(CONG_CODE)}
+function LK(k){return (CONG_CODE||"NO")+"_"+k}
+function getK(k,d){try{return JSON.parse(localStorage.getItem(LK(k))||JSON.stringify(d))}catch(e){return d}}
+function setK(k,v){localStorage.setItem(LK(k),JSON.stringify(v))}
+function isLeader(){return currentRole==="secretary"||currentRole==="appointed"||currentRole==="groupoverseer"}
+function nameMatches(a,b){
+  if(!a || !b) return false;
+  var norm = function(s){ return s.toLowerCase().replace(/[^a-z ]/g,' ').split(' ').filter(function(x){return x.length>1}); };
+  var A = norm(a), B = norm(b);
+  if(!A.length || !B.length) return false;
+  return B.every(function(w){ return A.indexOf(w) !== -1; }) || A.every(function(w){ return B.indexOf(w) !== -1; }) || a.toLowerCase().trim() === b.toLowerCase().trim();
+}
+function getCurrentMonthIndex(){var now=new Date();var prev=new Date(now.getFullYear(),now.getMonth()-1,1);return (prev.getMonth()+4)%12}
+function getCalendarMonthIndex(){return (new Date().getMonth()+4)%12}
+function getGreeting(){var h=new Date().getHours();return h<12?"Good Morning":h<18?"Good Afternoon":"Good Evening"}
+function normalizePublisher(p){p=p||{};p.months=p.months||MONTHS.map(function(m){return {month:m,shared:false,studies:0,aux:false,hours:0,credit:0,remarks:"",_savedAt:0}});if(p.months.length<12){for(var i=p.months.length;i<12;i++)p.months.push({month:MONTHS[i],shared:false,studies:0,aux:false,hours:0,credit:0,remarks:"",_savedAt:0})}p.months.forEach(function(m){if(m.credit===undefined)m.credit=0});p.totalHours=p.months.reduce(function(a,x){return a+(+x.hours||0)},0);p.totalStudies=p.months.reduce(function(a,x){return a+(+x.studies||0)},0);p.totalCredit=p.months.reduce(function(a,x){return a+(+x.credit||0)},0);return p}
+function normalizeTalk(t){return {num:t.num||"",title:t.title||"",date:t.date||"",type:t.type||"Midweek",speaker:t.speaker||"",cong:t.cong||"",chairman:t.chairman||"",reader:t.reader||"",hospitality:t.hospitality||""}}
+function normalizeMeetings(m){m=m||{};return {midDay:m.midDay||"Thursday",midTime:m.midTime||"17:30",endDay:m.endDay||"Sunday",endTime:m.endTime||"09:00",attMidFlat:m.attMidFlat||Array(60).fill(0),attEndFlat:m.attEndFlat||Array(60).fill(0)}}
+function normalizeTerritory(t){if(!t||!t.rows)return {year:"2025-2026",rows:[]};return {year:t.year||"2025-2026",rows:t.rows||[]}}
+function normalizeEvents(e){e=e||{};return {coStart:e.coStart||"",coEnd:e.coEnd||"",coVenue:e.coVenue||"",coNotes:e.coNotes||"",memDate:e.memDate||"",memTime:e.memTime||"18:00",memVenue:e.memVenue||"",memNotes:e.memNotes||"",convStart:e.convStart||"",convEnd:e.convEnd||"",convVenue:e.convVenue||"",convNotes:e.convNotes||"",asmStart:e.asmStart||"",asmEnd:e.asmEnd||"",asmVenue:e.asmVenue||"",asmNotes:e.asmNotes||""}}
+function buildCloudPayload(){return {publishers:publishers,users:users,congName:CONG_NAME,congCode:CONG_CODE,meetings:meetings,territory:territory,events:events,eventsExtra:eventsExtra,reminders:reminders,cleaning:cleaning,s30:s30,talks:talks,avFiles:avFiles,cleanFiles:cleanFiles,s30Files:s30Files,talkFiles:talkFiles,assignments:assignments,carts:carts,duties:duties,notifications:notifications,devotionals:devotionals,secContact:SEC_CONTACT,dailyList:getK('daily',[]),donateList:getK('donate',[]),galleryList:getK('gallery',[]),groupList:getK('groups',[]),schedules:schedules,activity:activity,requestsList:requestsList,awayList:awayList}}
+async function saveCloud(){try{if(!CONG_CODE||!db)return;await getDocRef().set(buildCloudPayload(),{merge:true});try{localStorage.setItem('pub_users_backup_'+CONG_CODE,JSON.stringify(users))}catch(e){}}catch(e){}}
+async function saveCloudFast(){await saveCloud()}
+  // ---------- DATA ----------
 async function ensureData(){
   if(!db) throw new Error("no db");
   await getDocRef().get();
